@@ -47,16 +47,26 @@ This project introduces an end-to-end framework that:
 
 ## ⚙️ Prerequisites & Setup
 
-### Environment Requirements
+### 1. Installation
+Clone the repository and install all dependencies:
+```bash
+git clone https://github.com/Pvnn/Uncertainty-Aware-PINNs-Flame.git
+cd Uncertainty-Aware-PINNs-Flame
+pip install -r requirements.txt
+```
 
-- Python 3.9+
-- [PyTorch](https://pytorch.org/) (GPU recommended)
-- [DeepXDE](https://deepxde.readthedocs.io/) (with PyTorch backend)
-- [Cantera](https://cantera.org/) (for chemical kinetics and reference generation)
-- NumPy, SciPy, Matplotlib
+### 2. Configure DeepXDE Backend
+DeepXDE must be configured to use the PyTorch backend:
+* **Windows (PowerShell)**:
+  ```powershell
+  $env:DDE_BACKEND = "pytorch"
+  ```
+* **Linux / macOS**:
+  ```bash
+  export DDE_BACKEND="pytorch"
+  ```
 
-### Mechanism Configuration
-
+### 3. Mechanism Configuration
 Copy the reaction mechanism file `1S_CH4_MP1.yaml` to your Cantera data directory (e.g. `...\site-packages\cantera\data\`).
 
 ---
