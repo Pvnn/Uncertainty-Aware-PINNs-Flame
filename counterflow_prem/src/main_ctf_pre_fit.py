@@ -6,6 +6,13 @@ import torch
 import os
 import time
 import argparse
+import sys
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+SRC_DIR = os.path.abspath(os.path.dirname(__file__))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+if SRC_DIR not in sys.path:
+    sys.path.insert(0, SRC_DIR)
 
 # # relative import is not suggested
 # # set projects_deepxde as root (by clicking), or use sys.path.insert like this (then ignore the red errors):
@@ -17,6 +24,8 @@ from configs.post_ctf_pre import Postprocess
 from utils.utils import efmt, cal_stat
 from utils.gas1d import Gas1D, Gas1D_1stepIr
 from utils.dataset_modi import ScaledDataSet
+from utils.deploy_profiler import DeploymentProfiler
+from utils.metric_funcs import l2_relative_error
 
 # dtype = torch.float64
 # torch.set_default_dtype(dtype)
@@ -89,18 +98,24 @@ def main(args):
         else:
             i_run += 1
 
+    profiler = DeploymentProfiler(run_name=f"Counterflow_Fit_{case_name.replace('/', '_')}", output_dir=output_dir)
+    profiler.start_run()
+
     model_saver = dde.callbacks.ModelCheckpoint(
         output_dir + "models/model_better", save_better_only=True, period=100)
     callbacks = [model_saver, ]
 
     loss_weights = None
+    t_comp0 = time.perf_counter()
     model.compile(optimizer="adam",  # "sgd", "rmsprop", "adam", "adamw"
                   lr=1e-3,
                   loss="MSE",
                   decay=("step", 1000, 0.95),
                   loss_weights=loss_weights,
                   )
+    profiler.record_compile_time(time.perf_counter() - t_comp0)
 
+    profiler.start_training(args.n_iter)
     t0 = time.perf_counter()
     model.train(iterations=args.n_iter,
                 display_every=100,
@@ -109,6 +124,7 @@ def main(args):
                 model_restore_path=None,
                 model_save_path=output_dir + "models/model_last",)
     t_took = time.perf_counter() - t0
+    profiler.end_training()
     np.savetxt(output_dir + f"training_time_is_{t_took:.2f}s.txt", np.array([t_took]), fmt="%.2f")
 
     # ----------------------------------------------------------------------
@@ -117,7 +133,8 @@ def main(args):
     model_list_better = [s for s in model_list if "better" in s]
     saved_epochs = [int(s.split("-")[1][:-3]) for s in model_list_better]
     best_epoch = max(saved_epochs)
-    model.restore(output_dir + f"models/model_better-{best_epoch}.pt")
+    best_ckpt_path = output_dir + f"models/model_better-{best_epoch}.pt"
+    model.restore(best_ckpt_path)
 
     # ----------------------------------------------------------------------
     # post-process
@@ -132,6 +149,18 @@ def main(args):
     # pp1d.plot_1dfields()
     pp1d.plot_1dfields_comp(lws=(2.5, 3.5), label_refe="Cantera")
     pp1d.plot_species()
+
+    # Calculate L2 relative errors for all fields
+    field_errors = {}
+    for i in range(len(pp1d.preds)):
+        err = l2_relative_error(pp1d.refes[i], pp1d.preds[i]) * 100.0
+        field_errors[pp1d.textnames[i]] = round(float(err), 4)
+
+    profiler.record_convergence(
+        field_errors=field_errors,
+        checkpoint_path=best_ckpt_path,
+        losshistory=model.losshistory,
+    )
 
     return output_dir
 
@@ -173,7 +202,7 @@ if __name__ == "__main__":
     parser.add_argument("--noise_level", type=float, default=0.00,
                         help="noise level of observed data for inverse problems, such as 0.02 (2%)")
 
-    parser.add_argument("--n_iter", type=int, default=20000, help="number of training iterations")
+    parser.add_argument("--n_iter", type=int, default=50000, help="number of training iterations")
     parser.add_argument("--i_run", type=int, default=1, help="index of the current run")
 
     # ----------------------------------------------------------------------
@@ -204,10 +233,6 @@ if __name__ == "__main__":
 
     args.n_ob = 20
     args.noise_level = 0.00
-
-    # args.n_iter = 200
-    # args.n_iter = 1000
-    args.n_iter = 50000
 
     # ----------------------------------------------------------------------
     # run

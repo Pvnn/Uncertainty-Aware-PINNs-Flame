@@ -1,0 +1,52 @@
+{
+    "metadata": {
+        "run_name": "Counterflow_Fit_1S_CH4_MP1_p1.00_phi0.80",
+        "device": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "cuda_capability": "8.9",
+        "total_gpu_vram_mb": 6140.5,
+        "cuda_available": true,
+        "torch_version": "2.6.0+cu124",
+        "cpu_count_logical": 16,
+        "cpu_count_physical": 8
+    },
+    "timing": {
+        "total_wall_clock_sec": 190.76,
+        "compile_sec": 2.37,
+        "training_sec": 186.5,
+        "training_min": 3.11,
+        "ms_per_step": 9.325,
+        "steps_per_sec": 107.24,
+        "total_iterations": 20000,
+        "stages": {},
+        "physics_breakdown": {}
+    },
+    "memory": {
+        "initial_gpu_vram_allocated_mb": 1.0,
+        "initial_gpu_vram_reserved_mb": 2.0,
+        "peak_gpu_vram_allocated_mb": 73.01,
+        "peak_gpu_vram_reserved_mb": 84.0,
+        "final_gpu_vram_allocated_mb": 17.77,
+        "initial_host_ram_mb": 726.08,
+        "peak_host_ram_mb": 1218.33,
+        "host_ram_delta_mb": 492.25
+    },
+    "optimization": {
+        "initial_loss": 83.61771984412678,
+        "final_loss": 8.535575570289513e-06,
+        "best_loss": 8.236163467067646e-06,
+        "best_step": 19700,
+        "checkpoint_size_mb": 0.54
+    },
+    "parameters": {},
+    "field_errors_l2re": {
+        "u": 5.1004,
+        "V": 1.6434,
+        "T": 4.2348,
+        "Y_O2": 5.5483,
+        "Y_H2O": 7.7081,
+        "Y_CH4": 7.0883,
+        "Y_CO2": 4.8419,
+        "Y_N2": 1.6195,
+        "rho": 5.1798
+    }
+}
