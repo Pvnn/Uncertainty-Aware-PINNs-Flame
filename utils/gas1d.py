@@ -42,8 +42,8 @@ class Gas1D:
         self.is_reversible = torch.tensor([rxn.reversible for rxn in gas.reactions()])
 
         # stoichiometric coefficients
-        self.nu_reactants = torch.tensor(gas.reactant_stoich_coeffs3, dtype=dtype)  # (n_spe, n_rxn)
-        self.nu_products = torch.tensor(gas.product_stoich_coeffs3, dtype=dtype)  # (n_spe, n_rxn)
+        self.nu_reactants = torch.tensor(gas.reactant_stoich_coeffs, dtype=dtype)  # (n_spe, n_rxn)
+        self.nu_products = torch.tensor(gas.product_stoich_coeffs, dtype=dtype)  # (n_spe, n_rxn)
         self.nu = self.nu_products - self.nu_reactants  # (n_spe, n_rxn)
         self.nu_sum = torch.sum(self.nu, dim=0)  # (n_rxn, )
 
