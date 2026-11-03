@@ -6,6 +6,13 @@ import torch
 import os
 import time
 import argparse
+import sys
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+SRC_DIR = os.path.abspath(os.path.dirname(__file__))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+if SRC_DIR not in sys.path:
+    sys.path.insert(0, SRC_DIR)
 
 # # relative import is not suggested
 # # set projects_deepxde as root (by clicking), or use sys.path.insert like this (then ignore the red errors):
@@ -18,6 +25,8 @@ from utils.utils import efmt, cal_stat
 from utils.gas1d import Gas1D, Gas1D_1stepIr
 from utils.dataset_modi import ScaledDataSet
 from utils.callbacks_modi import VariableSaver
+from utils.deploy_profiler import DeploymentProfiler
+from utils.metric_funcs import l2_relative_error
 
 # dtype = torch.float64
 # torch.set_default_dtype(dtype)
@@ -104,6 +113,13 @@ def main(args):
         else:
             i_run += 1
 
+    profiler = DeploymentProfiler(
+        run_name=f"Counterflow_Inverse_{case_name.replace('/', '_')}",
+        output_dir=output_dir,
+    )
+    args.profiler = profiler
+    profiler.start_run()
+
     model_saver = dde.callbacks.ModelCheckpoint(
         output_dir + "models/model_better", save_better_only=True, period=100)
     callbacks = [model_saver, ]
@@ -124,9 +140,13 @@ def main(args):
 
     # stage 1: data fitting
     loss_weights = None
-    n_iter_s1 = 5000
+    n_iter_s1 = getattr(args, "n_iter_s1", 5000)
+    t_c0 = time.perf_counter()
     model_warm.compile("adam", 1e-3, decay=("step", 1000, 0.95), loss_weights=loss_weights,
                        external_trainable_variables=external_trainable_variables,)
+    profiler.record_compile_time(time.perf_counter() - t_c0)
+
+    profiler.start_stage("Stage 1 (Data Warmup)", n_iter_s1)
     t0 = time.perf_counter()
     model_warm.train(
         iterations=n_iter_s1,
@@ -134,6 +154,7 @@ def main(args):
         model_restore_path=None,
         model_save_path=output_dir + "models/model_stage1_last", )
     t_took = time.perf_counter() - t0
+    profiler.end_stage("Stage 1 (Data Warmup)")
     np.savetxt(output_dir + f"training_time_of_stage1_is_{t_took:.2f}s.txt", np.array([t_took]), fmt="%.2f")
 
     os.makedirs(output_dir + "stage1/", exist_ok=True)
@@ -153,6 +174,9 @@ def main(args):
     model.compile("adam", 1e-3, decay=("step", 1000, 0.95), loss_weights=loss_weights,
                   external_trainable_variables=external_trainable_variables,)
     print("[" + ", ".join(case.names["equations"] + case.names["ICBCOCs"]) + "]" + "\n")
+
+    profiler.start_stage("Stage 2 (Physics ODE + Data)", args.n_iter)
+    profiler.start_training(n_iter_s1 + args.n_iter)
     t0 = time.perf_counter()
     model.train(iterations=args.n_iter,
                 display_every=100,
@@ -162,6 +186,8 @@ def main(args):
                 model_restore_path=output_dir + f"models/model_stage1_last-{n_iter_s1}.pt",
                 model_save_path=output_dir + "models/model_last", )
     t_took = time.perf_counter() - t0
+    profiler.end_stage("Stage 2 (Physics ODE + Data)")
+    profiler.end_training()
     np.savetxt(output_dir + f"training_time_of_stage2_is_{t_took:.2f}s.txt", np.array([t_took]), fmt="%.2f")
 
     # ----------------------------------------------------------------------
@@ -170,7 +196,8 @@ def main(args):
     model_list_better = [s for s in model_list if "better" in s]
     saved_epochs = [int(s.split("-")[1][:-3]) for s in model_list_better]
     best_epoch = max(saved_epochs)
-    model.restore(output_dir + f"models/model_better-{best_epoch}.pt")
+    best_ckpt_path = output_dir + f"models/model_better-{best_epoch}.pt"
+    model.restore(best_ckpt_path)
 
     # ----------------------------------------------------------------------
     # post-process
@@ -185,6 +212,43 @@ def main(args):
     # pp1d.plot_1dfields()
     pp1d.plot_1dfields_comp(lws=(2.5, 3.5), label_refe="Cantera")
     pp1d.plot_species()
+
+    # Calculate Inferred Physical Parameters
+    inferred_params = {}
+    for i in range(len(pp1d.para_refes)):
+        if pp1d.para_refes[i] is not None:
+            ref_v = float(pp1d.para_refes[i])
+            inf_v = float(pp1d.para_infes[i])
+            err_v = abs((inf_v - ref_v) / ref_v) * 100.0
+            inferred_params[pp1d.para_textnames[i]] = {
+                "true": ref_v,
+                "inferred": inf_v,
+                "error_percent": round(err_v, 4),
+            }
+
+    # Calculate L2 relative errors for all fields
+    field_errors = {}
+    for i in range(len(pp1d.preds)):
+        err = l2_relative_error(pp1d.refes[i], pp1d.preds[i]) * 100.0
+        field_errors[pp1d.textnames[i]] = round(float(err), 4)
+
+    # Compute latency decomposition
+    st1 = profiler.stages.get("Stage 1 (Data Warmup)", {})
+    st2 = profiler.stages.get("Stage 2 (Physics ODE + Data)", {})
+    share_phys = None
+    if st1.get("ms_per_step", 0) > 0 and st2.get("ms_per_step", 0) > 0:
+        s1_ms = st1["ms_per_step"]
+        s2_ms = st2["ms_per_step"]
+        if s2_ms > s1_ms:
+            share_phys = ((s2_ms - s1_ms) / s2_ms) * 100.0
+
+    profiler.record_convergence(
+        inferred_params=inferred_params,
+        field_errors=field_errors,
+        checkpoint_path=best_ckpt_path,
+        share_physics_percent=share_phys,
+        losshistory=model.losshistory,
+    )
 
     return output_dir
 
@@ -225,7 +289,8 @@ if __name__ == "__main__":
     parser.add_argument("--noise_level", type=float, default=0.00,
                         help="noise level of observed data for inverse problems, such as 0.02 (2%)")
 
-    parser.add_argument("--n_iter", type=int, default=20000, help="number of training iterations")
+    parser.add_argument("--n_iter_s1", type=int, default=5000, help="number of stage 1 warmup iterations")
+    parser.add_argument("--n_iter", type=int, default=50000, help="number of stage 2 training iterations")
     parser.add_argument("--i_run", type=int, default=1, help="index of the current run")
 
     # ----------------------------------------------------------------------
@@ -268,9 +333,6 @@ if __name__ == "__main__":
 
     args.n_ob = 16
     args.noise_level = 0.00
-
-    # args.n_iter = 300
-    args.n_iter = 50000
 
     # ----------------------------------------------------------------------
     # run

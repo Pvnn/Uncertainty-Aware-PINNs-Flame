@@ -42,7 +42,7 @@ class WeightFactorizedLinear(Module):
             weight = torch.empty((out_features, in_features), **factory_kwargs)
             kernel_initializer(weight)
             mean, std = weight_fact["mean"], weight_fact["std"]
-            weight_s = torch.normal(mean, std, size=(out_features,))
+            weight_s = torch.normal(mean, std, size=(out_features,), device=weight.device, dtype=weight.dtype)
             weight_s = torch.exp(weight_s)
             weight_v = weight / weight_s[:, None]
             self.weight_s = Parameter(weight_s)

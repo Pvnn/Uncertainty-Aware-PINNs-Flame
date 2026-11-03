@@ -1,5 +1,6 @@
 """Case configuration: calculation domain, parameters, reference solutions, governing equations, IC/BC/OCs."""
 # import math as mt
+import time
 import numpy as np
 import cantera as ct
 import torch
@@ -117,6 +118,7 @@ class Case:
     # ----------------------------------------------------------------------
     # define ode
     def ode(self, x, uVTYs):
+        t_ode0 = time.perf_counter()
         args = self.args
         scale_u, scale_V, scale_T = args.scales["u"], args.scales["V"], args.scales["T"]
         scale_Ys = torch.tensor(args.scales["Ys"], dtype=dtype)  # (n_spe, )
@@ -164,7 +166,10 @@ class Case:
         momentum_r *= scale_u * scale_V / scale_x
         energy *= scale_u * scale_T / scale_x / 1000
         species *= scale_u * scale_Ys / scale_x
-        return [continuity, momentum_r, energy] + [species[:, k: k + 1] for k in range(gas1d.n_spe)]
+        res = [continuity, momentum_r, energy] + [species[:, k: k + 1] for k in range(gas1d.n_spe)]
+        if getattr(args, "profiler", None) is not None:
+            args.profiler.record_ode_eval(time.perf_counter() - t_ode0)
+        return res
 
     # ----------------------------------------------------------------------
     # define ICs, BCs, OCs

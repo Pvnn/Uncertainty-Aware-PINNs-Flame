@@ -1,0 +1,17 @@
+================================================================================
+                Gas1D_1stepIr Kinetic & Reaction Rate Validation                
+================================================================================
+Property               Max Rel Err %    Mean Rel Err %      Result
+--------------------------------------------------------------------
+k_f (forward rate)        3.7096e-13        1.7284e-13        PASS
+k_r (reverse rate==0)        0.0000e+00        0.0000e+00        PASS
+RoP (rate of progress)        7.1027e-13        1.7272e-13        PASS
+omega_dot (molar)         7.1027e-13        1.7141e-13        PASS
+omega_dot_mass (mass)        7.2377e-13        1.7081e-13        PASS
+omegaT_dot (HRR)          7.0324e-13        1.6982e-13        PASS
+Eas autograd grad         1.3168e+02          non-zero        PASS
+--------------------------------------------------------------------
+Overall: PASS (all errors < 0.1%, autograd verified)
+T sweep: 300-2000 K, 69 points, p = 1 atm, phi = 0.8
+Cantera 3.2.0, torch 2.6.0+cu124
+================================================================================
