@@ -22,6 +22,13 @@ import os
 import re
 
 import numpy as np
+try:
+    from utils.seed import set_seed
+except ImportError:
+    try:
+        from seed import set_seed
+    except ImportError:
+        set_seed = None
 
 FIELDS = ["T", "Y_O2", "Y_H2O", "Y_CH4", "Y_CO2", "Y_N2", "u", "rho"]
 
@@ -88,15 +95,30 @@ def read_history(path):
     """Read parameters_history.csv or losses_history.csv -> (names, array)."""
     with open(path, newline="") as fh:
         rows = list(csv.reader(fh))
+    if not rows:
+        return [], np.empty((0, 0))
     names = rows[0]
-    data = np.array([[float(x) for x in r] for r in rows[1:] if r], dtype=float)
+    data_rows = []
+    for r in rows[1:]:
+        if r:
+            try:
+                data_rows.append([float(x) for x in r])
+            except ValueError:
+                continue
+    if not data_rows:
+        return names, np.empty((0, len(names)))
+    min_len = min(len(r) for r in data_rows)
+    data = np.array([r[:min_len] for r in data_rows], dtype=float)
     return names, data
 
 
 def last_params(run_dir):
     """Final inferred parameters = last row of parameters_history.csv."""
     names, data = read_history(os.path.join(run_dir, "parameters_history.csv"))
-    return {n: float(v) for n, v in zip(names[1:], data[-1, 1:])}
+    if data.size == 0:
+        return {}
+    n_params = min(len(names) - 1, data.shape[1] - 1)
+    return {names[i + 1]: float(data[-1, i + 1]) for i in range(n_params)}
 
 
 def parse_metrics_txt(path, key="l2 relative error"):
@@ -215,13 +237,19 @@ def plot_params(run_dir, out_dir, true=None):
     if not os.path.exists(p):
         return None
     names, data = read_history(p)
-    fig, axs = plt.subplots(1, len(names) - 1, figsize=(4.5 * (len(names) - 1), 3.5),
-                            squeeze=False)
-    for i, ax in enumerate(axs[0]):
+    if data.size == 0:
+        return None
+    n_params = min(len(names) - 1, data.shape[1] - 1)
+    if n_params <= 0:
+        return None
+    fig, axs = plt.subplots(1, n_params, figsize=(4.5 * n_params, 3.5), squeeze=False)
+    for i in range(n_params):
+        ax = axs[0][i]
+        n = names[i + 1]
         ax.plot(data[:, 0], data[:, i + 1], "b-", label="inferred")
-        if true and names[i + 1] in true:
-            ax.axhline(true[names[i + 1]], color="k", ls="--", label="true")
-        ax.set_title(names[i + 1])
+        if true and n in true:
+            ax.axhline(true[n], color="k", ls="--", label="true")
+        ax.set_title(n)
         ax.set_xlabel("epoch")
         ax.legend()
     fig.tight_layout()
@@ -238,8 +266,12 @@ def plot_losses(run_dir, out_dir):
     if not os.path.exists(p):
         return None
     names, data = read_history(p)
+    if data.size == 0 or data.shape[1] < 2:
+        return None
     fig, ax = plt.subplots(figsize=(7, 4))
-    for i, n in enumerate(names[1:]):
+    n_curves = min(len(names) - 1, data.shape[1] - 1)
+    for i in range(n_curves):
+        n = names[i + 1]
         ax.semilogy(data[:, 0], np.maximum(data[:, i + 1], 1e-16), lw=0.8, label=n)
     ax.set_xlabel("epoch")
     ax.set_ylabel("loss term")
