@@ -1,4 +1,4 @@
-epoch,continuity,momentum_r,energy,specie_O2,specie_H2O,specie_CH4,specie_CO2,specie_N2,OC_u,OC_V,OC_T,OC_O2,OC_H2O,OC_CH4,OC_CO2,OC_N2
+epoch,total_loss
 0.00e+00,8.36e+01
 1.00e+02,4.41e+00
 2.00e+02,1.62e+00
