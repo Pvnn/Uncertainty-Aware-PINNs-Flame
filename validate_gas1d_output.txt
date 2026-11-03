@@ -1,0 +1,10 @@
+Property       max rel err %    mean rel err %    result
+c_p               4.1971e-14        1.2320e-14      PASS
+h                 6.0346e-13        7.6162e-14      PASS
+mu                1.1198e-12        2.7460e-13      PASS
+lambda            1.6980e-12        4.2109e-13      PASS
+omega_dot         3.6621e-13        6.3654e-14      PASS
+
+Overall: PASS (target < 0.1%)
+T sweep: 300-2000 K, 69 points, p = 1 atm, phi = 0.8
+Cantera 3.2.0, torch 2.15.0+cpu
