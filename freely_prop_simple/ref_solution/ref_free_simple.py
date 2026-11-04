@@ -1,6 +1,7 @@
 """Reference solution of 1D freely-propagating premixed flames based on simplified physical models."""
 import os
 import time
+import argparse
 import numpy as np
 
 import matplotlib
@@ -14,6 +15,14 @@ plt.rcParams["font.sans-serif"] = "Arial"  # default font (for Windows)
 # plt.rcParams["font.sans-serif"] = "Times New Roman"  # default font
 # plt.rcParams["mathtext.fontset"] = "stix"  # default font of math text
 
+
+# ----------------------------------------------------------------------
+# inlet conditions from the command line (defaults match main_free_simple_inv.py)
+parser = argparse.ArgumentParser(description="Case 1 reference solution")
+parser.add_argument("--T_in", type=float, default=298.0, help="inlet temperature, K")
+parser.add_argument("--phi", type=float, default=0.46, help="equivalence ratio")
+parser.add_argument("--p_atm", type=float, default=1.0, help="pressure, atm")
+cli = parser.parse_args()
 
 # ----------------------------------------------------------------------
 # define the constants
@@ -43,10 +52,10 @@ T, gradT, u, rho, p, YF, omega = np.zeros(n_grids), np.zeros(n_grids), np.zeros(
 
 # ----------------------------------------------------------------------
 # inlet boundary condition
-T[0] = 450  # K
+T[0] = cli.T_in  # K
 gradT[0] = 1e5  # K/m
-p[0] = 101325 * 1.0  # Pa
-phi = 0.40
+p[0] = 101325 * cli.p_atm  # Pa
+phi = cli.phi
 YF[0] = phi / (phi + (2 * 32 / 16))
 rho[0] = p[0] / (Rg * T[0])  # kg/m3
 omega[0] = A * np.exp(-Ea / (R * T[0])) * (YF[0] * rho[0]) ** nu_rxn  # kg/m3-s

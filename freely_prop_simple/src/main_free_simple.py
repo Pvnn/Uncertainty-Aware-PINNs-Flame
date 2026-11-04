@@ -16,9 +16,11 @@ from configs.post_free_simple import Postprocess
 from utils.utils import efmt, cal_stat
 from utils.dataset_modi import ScaledDataSet
 from utils.callbacks_modi import VariableSaver
+from utils.seed import set_seed
 
 
 def main(args):
+    set_seed(args.seed)  # before Case(): observation noise uses np.random
     case = Case(args)
     # case_name = f"case{args.case_id}"
     # case_name = "case{:.0f}_gradT{:.0f}_p{:.2f}_phi{:.4f}".format(
@@ -204,6 +206,7 @@ if __name__ == "__main__":
 
     parser.add_argument("--n_iter", type=int, default=30000, help="number of training iterations")
     parser.add_argument("--i_run", type=int, default=1, help="index of the current run")
+    parser.add_argument("--seed", type=int, default=42, help="random seed (utils/seed.py)")
 
     # ----------------------------------------------------------------------
     # set arguments
@@ -235,6 +238,7 @@ if __name__ == "__main__":
     for args.i_run in range(1, 1 + n_run):
         print(args)
         output_dir = main(args)
+        np.savetxt(output_dir + "seed.txt", np.array([args.seed]), fmt="%d")
 
     # n_run = 1
     # for args.p_in in (101325, 101325 * 1.2):
