@@ -32,3 +32,18 @@ python calibration/small_n_simulation.py
 - Not yet run on real files from `data/noisy/` (waiting for Gopika's sample set).
 - The 0.01 / 0.005 test tolerances are chosen from binomial standard error, not from the project's accuracy target.
 - Harness interface check (list of changes for Gopika and Pavan) still open.
+
+## Harness check (Week 1)
+Checked on: Pavan's Case 3 inverse run, Gopika's Case 1 inverse run (seed 42), my Case 2 forward run.
+- Case 1: all 6 fields (T, u, rho, YF, omega, p) and the 3 parameter errors agree with metrics.txt
+  after the field-discovery patch (before it, YF, omega and p were skipped).
+- Case 2: unchanged by the patch, all 8 fields still match metrics.txt.
+- Case 3: all 9 fields (T, Y_O2, Y_H2O, Y_CH4, Y_CO2, Y_N2, u, rho, V) agree with metrics.txt
+  after the patch (before it, V was skipped). Parameters in the CSV: pCurv, Ea1.
+- Interface change made (commit 9539369): fields are read from data/*_1D_predicted.npy instead of a
+  fixed Case 2 list.
+- Convention: `--true` keys must match the parameters_history.csv column names
+  (Case 1: sL, lam, Ea; Case 2: sL; Case 3: pCurv, Ea1).
+- Known limit: parameter errors from the CSV keep 5 significant digits, so they can differ from
+  metrics.txt in the third digit. Quote metrics.txt.
+- Every run folder should contain seed.txt (Gopika's runs do).
