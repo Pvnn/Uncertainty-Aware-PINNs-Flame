@@ -31,7 +31,7 @@ python calibration/small_n_simulation.py
 ## Not done yet
 - Not yet run on real files from `data/noisy/` (waiting for Gopika's sample set).
 - The 0.01 / 0.005 test tolerances are chosen from binomial standard error, not from the project's accuracy target.
-- Harness interface check (list of changes for Gopika and Pavan) still open.
+- Harness interface check: done on Case 1, 2 and 3 (see "Harness check" below). Still to agree the list with Gopika and Pavan.
 
 ## Harness check (Week 1)
 Checked on: Pavan's Case 3 inverse run, Gopika's Case 1 inverse run (seed 42), my Case 2 forward run.
@@ -47,3 +47,16 @@ Checked on: Pavan's Case 3 inverse run, Gopika's Case 1 inverse run (seed 42), m
 - Known limit: parameter errors from the CSV keep 5 significant digits, so they can differ from
   metrics.txt in the third digit. Quote metrics.txt.
 - Every run folder should contain seed.txt (Gopika's runs do).
+
+## Conformal on finished runs (stand-in for data/noisy/, not yet available)
+`python calibration/conformal_on_run.py <run_dir>`: split conformal on grid-point residuals
+|reference - prediction|, 95 % target, 200 random 50/50 splits.
+- Random splits: mean coverage 0.950 (std 0.006) for every field of Case 1 inverse (Gopika, 6 fields),
+  Case 2 forward (mine, 8 fields) and Case 3 inverse (Pavan, 9 fields). The method's guarantee holds;
+  this checks the code, not the PINN.
+- Blocked split (calibrate on one half of the domain, test on the other): coverage is far from 0.95,
+  e.g. rho 0.050 (Case 2, right to left), Y_CH4 0.071 (Case 3, right to left), rho 0.425 (Case 1).
+  Left to right is 1.000 for almost all fields. Grid points are spatially correlated and the error varies
+  along the domain, so they are not exchangeable.
+- Consequence: calibrate parameters per inversion experiment (see SPLIT_DESIGN.md). Spatial bands need
+  position-dependent (normalized) scores. This is not the parameter-level test on data/noisy/.
