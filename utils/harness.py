@@ -81,15 +81,22 @@ def evaluate_params(inferred, true):
 # --------------------------------------------------------------------------
 # 2. Reading a run folder
 # --------------------------------------------------------------------------
-def load_fields(run_dir, fields=FIELDS):
+def load_fields(run_dir, fields=None):
+    """Load every <name>_1D_predicted.npy / _reference.npy pair found in <run_dir>/data.
+    Names in FIELDS come first, in that order; any other names follow alphabetically."""
+    data_dir = os.path.join(run_dir, "data")
+    suffix = "_1D_predicted.npy"
+    found = sorted(os.path.basename(p)[:-len(suffix)]
+                   for p in glob.glob(os.path.join(data_dir, "*" + suffix)))
+    if fields is None:
+        fields = [f for f in FIELDS if f in found] + [f for f in found if f not in FIELDS]
     pred, ref = {}, {}
     for f in fields:
-        p = os.path.join(run_dir, "data", f"{f}_1D_predicted.npy")
-        r = os.path.join(run_dir, "data", f"{f}_1D_reference.npy")
+        p = os.path.join(data_dir, f"{f}_1D_predicted.npy")
+        r = os.path.join(data_dir, f"{f}_1D_reference.npy")
         if os.path.exists(p) and os.path.exists(r):
             pred[f], ref[f] = np.load(p), np.load(r)
     return pred, ref
-
 
 def read_history(path):
     """Read parameters_history.csv or losses_history.csv -> (names, array)."""
