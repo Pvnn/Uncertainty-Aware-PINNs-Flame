@@ -187,6 +187,37 @@ class FastPinnSwitches(unittest.TestCase):
         run(_cfg(self.tmp.name, case="case1", engine="orig", observation_hook=hook, optimizer="adam", n_iter=2))
         self.assertGreater(seen.get("n_bcs", 0), 0)
 
+    def test_warm_start_loads_network_and_parameters_and_skips_stage1(self):
+        anchor, ab = run(_cfg(self.tmp.name, case="case3", engine="v1", optimizer="adam", n_iter=5, seed=1),
+                         return_built=True)
+        w = {k: v.detach().clone() for k, v in ab.net.state_dict().items()}
+        member, mb = run(_cfg(self.tmp.name, case="case3", engine="v1", optimizer="adam", n_iter=0, seed=2,
+                              init_from=anchor["checkpoint"]), return_built=True)
+        info = member["warm_start"]
+        self.assertEqual(info["anchor_step"], anchor["adam"]["step_at_end"])
+        # zero training steps: the member must equal the anchor exactly (weights and parameters)
+        for k, v in mb.net.state_dict().items():
+            torch.testing.assert_close(v.cpu(), w[k].cpu(), rtol=0, atol=0)
+        np.testing.assert_allclose(member["final_params"], anchor["final_params"], rtol=1e-12)
+        self.assertTrue([f for f in os.listdir(anchor["run_dir"] + "models") if f.startswith("model_stage1")])
+        self.assertEqual([f for f in os.listdir(member["run_dir"] + "models") if f.startswith("model_stage1")], [],
+                         "a warm-started run must not redo Stage 1")
+        # different seed -> different data and collocation points: further training must move away from the anchor
+        m2 = run(_cfg(self.tmp.name, case="case3", engine="v1", optimizer="adam", n_iter=5, seed=2,
+                      init_from=anchor["checkpoint"]))
+        self.assertFalse(np.allclose(m2["final_params"], anchor["final_params"], rtol=1e-12))
+
+    def test_warm_start_rejects_checkpoint_from_another_case(self):
+        a = run(_cfg(self.tmp.name, case="case1", engine="orig", optimizer="adam", n_iter=2, seed=1))
+        with self.assertRaises(ValueError):
+            run(_cfg(self.tmp.name, case="case3", engine="v1", optimizer="adam", n_iter=1, init_from=a["checkpoint"]))
+
+    def test_better_checkpoints_are_off_by_default(self):
+        a = run(_cfg(self.tmp.name, case="case1", engine="orig", optimizer="adam", n_iter=250, seed=3))
+        self.assertEqual([f for f in os.listdir(a["run_dir"] + "models") if f.startswith("model_better")], [])
+        b = run(_cfg(self.tmp.name, case="case1", engine="orig", optimizer="adam", n_iter=250, seed=3, save_better=True))
+        self.assertTrue([f for f in os.listdir(b["run_dir"] + "models") if f.startswith("model_better")])
+
 
 if __name__ == "__main__":
     unittest.main()

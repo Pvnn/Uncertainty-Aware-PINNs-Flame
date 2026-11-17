@@ -86,6 +86,8 @@ class FastPinnConfig:
     hybrid: HybridConfig = field(default_factory=HybridConfig)
     plots: bool = False                # field/parameter comparison plots (loss history is always written)
     observation_hook: Optional[Callable] = None
+    init_from: Optional[str] = None    # warm start: final-*.pt of an anchor run (network + inferred parameters)
+    save_better: bool = False          # keep model_better-N.pt files (one per improvement; large; off by default)
     # Case 3 (defaults = Phase 1 baseline)
     stage1_steps: int = 5000
     n_ob: int = 16
@@ -248,6 +250,23 @@ def _build_case1(cfg, run_dir, counter):
                  post_mod.Postprocess, None)
 
 
+def _warm_start(path, built):
+    """Load an anchor's network weights and inferred parameters (stored in the checkpoint's ``extra`` as physical
+    values) into a freshly built model. The optimizer state is not restored."""
+    ck = torch.load(path, map_location="cpu")  # our own file; checked before touching the network
+    ev = (ck.get("extra") or {}).get("external_variables")
+    if not ev:
+        raise ValueError(f"{path} has no external variables in its checkpoint 'extra'; was it written by fast_pinn?")
+    if set(ev) != set(built.para_dict):
+        raise ValueError(f"anchor checkpoint parameters {sorted(ev)} do not match this case {sorted(built.para_dict)}; "
+                         "it was trained for a different case")
+    H.load_checkpoint(path, built.net)
+    with torch.no_grad():
+        for k, v in built.para_dict.items():
+            v.fill_(ev[k] * built.scales[k])
+    return {"init_from": os.path.abspath(path), "anchor_step": ck.get("step"), "anchor_parameters": ev}
+
+
 # ------------------------------------------------------------------------------------------------ main entry
 def run(cfg: FastPinnConfig, return_built: bool = False):
     """Train one configuration end to end; returns the summary dict (also written to summary.json).
@@ -278,12 +297,18 @@ def run(cfg: FastPinnConfig, return_built: bool = False):
     profiler.start_run()
 
     models_dir = run_dir + "models/"
-    restore_path = built.stage1(profiler) if built.stage1 is not None else None
+    warm_info = None
+    if cfg.init_from:  # warm start from an anchor run: skips Stage 1, optimizer state starts fresh
+        warm_info = _warm_start(cfg.init_from, built)
+        restore_path = None
+    else:
+        restore_path = built.stage1(profiler) if built.stage1 is not None else None
 
-    model_saver = dde.callbacks.ModelCheckpoint(models_dir + "model_better", save_better_only=True, period=100)
+    model_saver = (dde.callbacks.ModelCheckpoint(models_dir + "model_better", save_better_only=True, period=100)
+                   if cfg.save_better else None)
     var_saver = VariableSaver(built.para_dict, built.scales, period=100, filename=run_dir + "parameters_history.csv")
     progress = ProgressLogger({k: (v, built.scales[k]) for k, v in built.para_dict.items()}, counter, period=100)
-    callbacks = [model_saver] + ([built.resampler] if built.resampler is not None else []) + [var_saver, progress]
+    callbacks = ([model_saver] if model_saver is not None else []) + ([built.resampler] if built.resampler is not None else []) + [var_saver, progress]
 
     hyb = dataclasses.replace(cfg.hybrid)
     if cfg.optimizer == "adam":
@@ -338,7 +363,7 @@ def run(cfg: FastPinnConfig, return_built: bool = False):
 
     columns = list(built.para_dict.keys())
     assert len(columns) == len(pp.para_refes), "parameter columns and post-processing order disagree"
-    summary.update({"param_columns": columns,
+    summary.update({"warm_start": warm_info, "param_columns": columns,
                     "param_true": [None if r is None else float(r) for r in pp.para_refes],
                     "run_dir": run_dir, "checkpoint": ck_path, "inferred_params": inferred,
                     "field_errors_l2re_pct": field_errors, "total_wall_s": time.perf_counter() - t_start,
@@ -365,10 +390,16 @@ def main(argv=None):
     p.add_argument("--n-domain", type=int, default=100,
                    help="number of PDE collocation points (case3; the paper uses 100, redrawn every 10 steps)")
     p.add_argument("--plots", action="store_true")
+    p.add_argument("--init-from", default=None,
+                   help="warm start: final-*.pt of an anchor run (skips Stage 1; for ensemble fine-tuning)")
+    p.add_argument("--adam-lr", type=float, default=1e-3, help="Adam learning rate (lower it for fine-tuning)")
+    p.add_argument("--save-better", action="store_true",
+                   help="keep a model_better-N.pt file at every improvement (about 34 MB each for Case 3; off by default)")
     a = p.parse_args(argv)
     cfg = FastPinnConfig(case=a.case, engine=a.engine, optimizer=a.optimizer, seed=a.seed, out_root=a.out_root,
                          tag=a.tag, n_iter=a.n_iter, stage1_steps=a.stage1_steps, plots=a.plots, n_domain=a.n_domain,
-                         hybrid=HybridConfig(adam_steps=a.adam_steps, lbfgs_maxiter=a.lbfgs_maxiter,
+                         init_from=a.init_from, save_better=a.save_better,
+                         hybrid=HybridConfig(adam_steps=a.adam_steps, adam_lr=a.adam_lr, lbfgs_maxiter=a.lbfgs_maxiter,
                                              lbfgs_iter_per_step=a.iter_per_step))
     s = run(cfg)
     print(json.dumps({k: s[k] for k in ("run_dir", "inferred_params", "total_wall_s")}, indent=2))
