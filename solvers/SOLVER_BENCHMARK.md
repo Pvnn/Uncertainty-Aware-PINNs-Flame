@@ -1,7 +1,6 @@
 # Solver Benchmark (DRAFT): Module 2.1 / 2.2, Case 3
 
-Status: **draft, Week 1 of Phase 2.** GPU latency for the new engine is **not yet measured** (the GPU is busy with the
-50,000-step baseline rerun). All CPU numbers below are single-thread diagnostics, not the headline latency.
+Status: **draft, Week 1 of Phase 2.** GPU latency is measured in sections 5b-1 and 5b-2 (probe runs); CPU numbers in section 3 are single-thread diagnostics.
 
 ## 1. Baseline (Phase 1, Case 3 inverse, `main_ctf_pre_inv.py`)
 
@@ -105,6 +104,55 @@ step / wall-clock / PDE calls needed to reach and *stay below* E_a (and Lambda) 
 warns when runs were on CPU, from uncommitted code, or single-seed. Numbers for this document must come from that
 report run on the GPU after the baseline job finishes and after the code is committed.
 (A CPU demo of the pipeline exists only to test the plumbing; its numbers are not results.)
+
+## 5b-1. Tier-1 GPU probe (17 Nov 2026, code `4a2c308`, RTX 4050 Laptop, 2 seeds, 500-step runs) - PROBE, not final results
+
+Folder `solvers/runs/tier1/` (report: `BENCHMARK_REPORT.md`). Runs were short (500 Adam steps; hybrid = 500 Adam + 500 L-BFGS
+iterations) and the Stage 1 warmup was cut to 500 steps, so accuracy numbers here only show direction.
+
+| Finding | Measured |
+| :--- | :--- |
+| Engine equivalence on the GPU | `test_vectorized_ad`: 6 of 6 pass. Baseline and v1+Adam trajectories are identical at every logged step (loss, Lambda, E_a) |
+| Step latency, baseline (orig) | **703.7 ms** (694.5 to 712.8) |
+| Step latency, v1 (Module 2.1) | **186.2 ms** (186.1 to 186.3), **3.78x faster, under the 200 ms target (margin 7%)** |
+| L-BFGS cost | 233 ms/iteration, 1.11 PDE calls/iteration (about 1.25x an Adam step; line search almost always accepts the first trial) |
+| Hybrid loss after 500 + 500 steps | 0.067 (seed 42) and 0.083 (seed 43); the Adam-only 50k baseline had reached 0.054 only at step 50,000 |
+| **Hybrid generalisation (problem)** | loss on 100 fresh points: **1.07** (seed 42) and **2025** (seed 43) against train loss 0.067 / 0.083: L-BFGS on frozen points overfits them |
+| Hybrid parameter accuracy | seed 42: E_a +20.4% to -2.3%, Lambda 13.7%. seed 43: E_a +21.2% to **+29.3%** (wrong direction), Lambda 12.8% |
+
+Caveats: (1) the baseline latency here (704 ms) matches the first 1,000 steps of the 50k run (about 0.71 s/step) but the
+50k run averaged 531 ms/step, so step cost changes during a run for a reason not yet found; the 3.78x ratio holds for the
+first 500 steps and has not been checked in steady state. (2) 186 ms includes DeepXDE's periodic test evaluations, as in
+the baseline. (3) Two seeds, 500 steps: indicative only. (4) The "cost to reach" tables in the report say "not reached" for
+almost everything because the runs are too short; ignore them for this probe.
+
+## 5b-2. Steady-state latency and collocation-point sweep (17 Nov 2026, code `4a2c308` + `--n-domain`, RTX 4050 Laptop) - PROBE
+
+Folders `solvers/runs/tier1b_steady/` and `solvers/runs/tier1b_sweep/`.
+
+**Steady-state latency** (3,000 Adam steps, seed 42, baseline run first): baseline **689.5 ms/step**, v1 **167.2 ms/step**,
+**4.12x**, under the 200 ms target. Both runs end at identical loss (0.67192), Lambda error 11.07 % and E_a error 8.03 %,
+so the engine change does not alter the trajectory. The 3.78x of the 500-step probe was not a short-run artefact.
+(The 531 ms/step average of the 50k baseline run is still unexplained.)
+
+**v1 latency versus collocation points** (Adam, 500 steps): 100 pts 183, 500 pts 188, 1,000 pts 187, 2,000 pts 191 ms/step.
+Cost is flat, so more points are free at this size.
+
+**Hybrid (500 Adam + 500 L-BFGS) with more points** (loss on fresh points = DeepXDE test loss on a new sample):
+
+| Points | Seed | Train loss | Fresh-point loss | E_a error | Lambda error |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 100 (5b-1) | 42 | 0.067 | 1.07 | 2.3 % | 13.7 % |
+| 100 (5b-1) | 43 | 0.083 | 2025 | 29 % (wrong direction) | 12.8 % |
+| 1,000 | 42 | 0.067 | 0.073 | 1.70 % | 14.1 % |
+| 1,000 | 43 | 0.082 | 0.103 | 1.40 % | 13.9 % |
+| 2,000 | 42 | 0.074 | 0.068 | 1.81 % | 14.2 % |
+| 2,000 | 43 | 0.079 | 0.086 | 1.59 % | 14.0 % |
+
+Reading: the L-BFGS overfitting on frozen points was caused by too few points; with 1,000 points fresh-point loss is within
+about 1.3x of train loss and both seeds reach E_a error 1.4 to 1.8 % after 1,000 steps (the 50k Adam baseline reached 1.42 %
+at 50,000). Lambda stays near 14 % (the discretisation floor). Caveat: 2 seeds, short runs; 1,000 vs 2,000 points not
+distinguishable. Tier 2 uses 1,000 points for the hybrid.
 
 ## 5c. Interface requests and open items for teammates
 

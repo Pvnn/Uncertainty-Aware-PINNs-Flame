@@ -64,6 +64,8 @@ def command_for(case, engine, optimizer, seed, out_root, a):
         cmd += ["--n-iter", str(a.n_iter)]
     if a.stage1_steps is not None:
         cmd += ["--stage1-steps", str(a.stage1_steps)]
+    if getattr(a, "n_domain", None) is not None:
+        cmd += ["--n-domain", str(a.n_domain)]
     if optimizer == "hybrid":
         cmd += ["--adam-steps", str(a.adam_steps), "--lbfgs-maxiter", str(a.lbfgs_maxiter),
                 "--iter-per-step", str(a.iter_per_step)]
@@ -351,6 +353,7 @@ def main(argv=None):
     r.add_argument("--out-root", required=True)
     r.add_argument("--n-iter", type=int, default=None, help="Stage 2 Adam steps for the adam configs")
     r.add_argument("--stage1-steps", type=int, default=None)
+    r.add_argument("--n-domain", type=int, default=None, help="PDE collocation points (fast_pinn default 100)")
     r.add_argument("--adam-steps", type=int, default=500)
     r.add_argument("--lbfgs-maxiter", type=int, default=5000)
     r.add_argument("--iter-per-step", type=int, default=50)

@@ -362,10 +362,12 @@ def main(argv=None):
     p.add_argument("--adam-steps", type=int, default=500, help="Adam steps before the L-BFGS switch (hybrid)")
     p.add_argument("--lbfgs-maxiter", type=int, default=5000)
     p.add_argument("--iter-per-step", type=int, default=50, help="L-BFGS iterations per outer loop (log granularity)")
+    p.add_argument("--n-domain", type=int, default=100,
+                   help="number of PDE collocation points (case3; the paper uses 100, redrawn every 10 steps)")
     p.add_argument("--plots", action="store_true")
     a = p.parse_args(argv)
     cfg = FastPinnConfig(case=a.case, engine=a.engine, optimizer=a.optimizer, seed=a.seed, out_root=a.out_root,
-                         tag=a.tag, n_iter=a.n_iter, stage1_steps=a.stage1_steps, plots=a.plots,
+                         tag=a.tag, n_iter=a.n_iter, stage1_steps=a.stage1_steps, plots=a.plots, n_domain=a.n_domain,
                          hybrid=HybridConfig(adam_steps=a.adam_steps, lbfgs_maxiter=a.lbfgs_maxiter,
                                              lbfgs_iter_per_step=a.iter_per_step))
     s = run(cfg)
