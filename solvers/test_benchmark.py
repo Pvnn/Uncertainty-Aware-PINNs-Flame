@@ -129,6 +129,21 @@ class RunPlanning(unittest.TestCase):
         self.assertNotIn("--n-iter", [c for c in cmds if "hybrid" in c][0])
         self.assertEqual(sum(1 for c in cmds if "--seed 43" in c), 3)
 
+    def test_configs_flag_selects_and_validates(self):
+        with tempfile.TemporaryDirectory() as t:
+            out = self._plan(["run", "--case", "case3", "--seeds", "42", "43", "--out-root", t, "--dry-run",
+                              "--allow-cpu", "--configs", "v1_adam", "baseline"])
+            cmds = [l for l in out.splitlines() if "fast_pinn.py" in l]
+            self.assertEqual(len(cmds), 4)                       # 2 configs x 2 seeds
+            self.assertFalse(any("hybrid" in c for c in cmds))   # v1_hybrid not selected
+            first_seed = [c.split("--engine ")[1].split()[0] for c in cmds[:2]]
+            second_seed = [c.split("--engine ")[1].split()[0] for c in cmds[2:]]
+            self.assertEqual(first_seed, ["orig", "v1"])         # kept in CONFIGS order for seed 42
+            self.assertEqual(second_seed, ["v1", "orig"])        # rotated for seed 43
+            with self.assertRaises(SystemExit):
+                self._plan(["run", "--case", "case3", "--out-root", t, "--dry-run", "--allow-cpu",
+                            "--configs", "nonsense"])
+
     def test_refuses_without_gpu_unless_allowed(self):
         with tempfile.TemporaryDirectory() as t:
             with self.assertRaises(SystemExit) as cm:

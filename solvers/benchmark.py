@@ -81,6 +81,12 @@ def cmd_run(a):
                      "\n  ".join(f"pid {p}: {c}" for p, c in busy) + "\nWait for it, or pass --force.")
     os.makedirs(os.path.join(a.out_root, "logs"), exist_ok=True)
     base = CONFIGS[a.case]
+    if a.configs:
+        known = [n for n, _, _ in base]
+        bad = [n for n in a.configs if n not in known]
+        if bad:
+            sys.exit(f"unknown config(s) {bad} for {a.case}; choose from {known}")
+        base = [c for c in base if c[0] in a.configs]
     plan = []
     for i, seed in enumerate(a.seeds):
         k = i % len(base)
@@ -352,6 +358,8 @@ def main(argv=None):
     r.add_argument("--allow-cpu", action="store_true")
     r.add_argument("--dry-run", action="store_true")
     r.add_argument("--keep-going", action="store_true")
+    r.add_argument("--configs", nargs="+", default=None,
+                   help="run only these configurations (names as in the report, e.g. baseline v1_adam); default all")
     r.set_defaults(fn=cmd_run)
     q = sub.add_parser("report")
     q.add_argument("--root", required=True)
