@@ -167,8 +167,8 @@ E_a 1.42 %, Lambda 13.82 % (`counterflow_prem/RESULTS.md` section 9A; main scrip
 
 * **Module 2.1:** 3.39x less wall-clock for the 50k run, same accuracy (E_a 1.47 % vs 1.42 %, Lambda 13.76 % vs 13.82 %).
   Median 156.6 ms/step is under the 200 ms target. The v1 run took 2.2 h against 7.4 h.
-* **Module 2.2:** reaches the same accuracy band (E_a about 1.7 %, Lambda about 14 %) in about 21 min, 6x faster than v1+Adam and
-  about 20x faster than the baseline; E_a is within 3 % after about 130 s. The three seeds agree to 0.03 percentage points.
+* **Module 2.2:** reaches E_a about 1.7 %, Lambda about 14 % in about 21 min, 6x faster than v1+Adam and about 20x faster than the
+  baseline, at a cost of about 0.25 percentage points of E_a against v1+Adam (1.47 %) and about 0.1 to 0.2 points on the field errors; E_a is within 3 % after about 130 s. The three seeds agree to 0.03 percentage points.
 * **Caveat 1:** the hybrid ends at E_a 1.7 %, slightly above the paper's 1.55 %. Its error reached a minimum of 0.38 to 0.41 % during
   L-BFGS and then drifted up, so the final iterate is not the best one. A checkpoint-selection or early-stop rule (on a
   validation residual, not on the true value) is worth testing.
@@ -202,9 +202,14 @@ rule (drop below 5 % over 20 logs): step 3,450 to 4,500, E_a 1.70 to 1.72 %. The
 stop on the plateau at 1.7 %, so they miss both the transient 0.38 % dip and the late 0.06 % of the long run. Neither signal
 can detect the late improvement.
 
-**Status of the decision:** the short hybrid (5,000 iterations, about 21 min) is the safe, repeatable option with 3 seeds. The long
-run is better on parameters and fields but costs 2.9 h (more than Adam, 2.2 h), has 1 seed and large residuals on fresh points;
-whether 0.06 % is repeatable is unknown. Open: seeds 43 and 44 at 50k, and logging the fresh-point loss during L-BFGS.
+**Decision (17 Nov 2026): adopt the short hybrid** (v1 engine, 1,000 collocation points, 500 Adam steps, L-BFGS capped at 5,000
+iterations, about 21 min). Reasons, in order: (1) cost: the 50k L-BFGS run took 2.9 h, slower than v1 + Adam (2.2 h), so it fails
+the purpose of Module 2.2; (2) trust: at 50k the PDE residual on fresh points is about 8,500 times the train loss (76.5 vs 0.0089),
+so the physics holds only on the frozen points while the fields still match the reference, whereas the 5k runs have fresh-point
+loss within 1.3x of train loss on 3 seeds; (3) repeatability: the 5k result agrees across 3 seeds to 0.03 percentage points, the
+50k result is one seed with a non-monotone trajectory no stopping rule could predict. The 50k runs for seeds 43 and 44 are not
+needed. The 0.06 % E_a of the long run is a single-seed observation, not a headline; it is reported as a negative result that
+motivates refreshed or adaptive collocation points (Module 2.3). Week 2: log the fresh-point loss during L-BFGS.
 
 ## 5c. Interface requests and open items for teammates
 
