@@ -154,6 +154,28 @@ about 1.3x of train loss and both seeds reach E_a error 1.4 to 1.8 % after 1,000
 at 50,000). Lambda stays near 14 % (the discretisation floor). Caveat: 2 seeds, short runs; 1,000 vs 2,000 points not
 distinguishable. Tier 2 uses 1,000 points for the hybrid.
 
+## 5b-3. Tier 2: full-length runs (17 Nov 2026, clean code `5db63ae`, RTX 4050 Laptop, seed 42 for Adam, seeds 42/43/44 for hybrid)
+
+Folders `solvers/runs/tier2_adam50k/` and `solvers/runs/tier2_hybrid/`. Reference: Phase 1 baseline, 50,000 steps, 26,555 s,
+E_a 1.42 %, Lambda 13.82 % (`counterflow_prem/RESULTS.md` section 9A; main script, not the same process as these runs).
+
+| Run | Wall-clock | Median ms/step | E_a error (final) | Lambda error (final) | Time to E_a <= 3 % (stays) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Baseline, orig + Adam, 50k (reference) | 26,555 s (7.4 h) | 531 avg | 1.42 % | 13.82 % | about 10,900 steps to <= 1.55 % |
+| v1 + Adam, 50k, 100 pts (Module 2.1) | **7,828 s (2.2 h)** | **156.6** | 1.47 % | 13.76 % | step 6,400 / 1,232 s |
+| v1 + hybrid, 1,000 pts (2.1 + 2.2), 3 seeds | **about 1,290 s (21 min)** | 188 (Adam phase) | **1.70 %** (1.69 to 1.72) | 14.05 % (14.00 to 14.11) | step 600 to 700 / 127 to 137 s |
+
+* **Module 2.1:** 3.39x less wall-clock for the 50k run, same accuracy (E_a 1.47 % vs 1.42 %, Lambda 13.76 % vs 13.82 %).
+  Median 156.6 ms/step is under the 200 ms target. The v1 run took 2.2 h against 7.4 h.
+* **Module 2.2:** reaches the same accuracy band (E_a about 1.7 %, Lambda about 14 %) in about 21 min, 6x faster than v1+Adam and
+  about 20x faster than the baseline; E_a is within 3 % after about 130 s. The three seeds agree to 0.03 percentage points.
+* **Caveat 1:** the hybrid ends at E_a 1.7 %, slightly above the paper's 1.55 %. Its error reached a minimum of 0.38 to 0.41 % during
+  L-BFGS and then drifted up, so the final iterate is not the best one. A checkpoint-selection or early-stop rule (on a
+  validation residual, not on the true value) is worth testing.
+* **Caveat 2:** Adam used 1 seed; Lambda about 14 % is the discretisation floor and does not change with the optimiser.
+* **Caveat 3:** the 3.39x end-to-end ratio compares a seeded fast_pinn run with the earlier main-script run; the controlled
+  same-session latency ratio is 4.12x (section 5b-2).
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
