@@ -1,0 +1,114 @@
+{
+  "config": {
+    "adam_steps": 200,
+    "adam_lr": 0.0003,
+    "adam_decay": [
+      "step",
+      1000,
+      0.95
+    ],
+    "lbfgs_maxiter": 1000,
+    "lbfgs_iter_per_step": 50,
+    "lbfgs_fun_ratio": 2.0,
+    "lbfgs_maxcor": 100,
+    "lbfgs_maxls": 50,
+    "lbfgs_gtol": 1e-08,
+    "lbfgs_ftol": 0.0,
+    "display_every": 100
+  },
+  "adam": {
+    "steps": 200,
+    "wall_s": 3.4069773000010173,
+    "pde_calls": 206,
+    "step_at_end": 200,
+    "loss_train": 0.0148958023956456,
+    "params": [
+      0.3417035225758528,
+      0.2616600207756332,
+      0.12189563337227441
+    ]
+  },
+  "resampler_removed_for_lbfgs": false,
+  "lbfgs": {
+    "options": {
+      "maxcor": 100,
+      "ftol": 0.0,
+      "gtol": 1e-08,
+      "maxiter": 1000,
+      "maxfun": 1250,
+      "maxls": 50,
+      "iter_per_step": 50,
+      "fun_per_step": 100
+    },
+    "iterations": 1000,
+    "wall_s": 42.06702139999834,
+    "pde_calls": 1240,
+    "step_at_end": 1200,
+    "loss_train": 0.014743156351057215,
+    "loss_test": 0.014742127972285416,
+    "params": [
+      0.3417223709934818,
+      0.26223601304046723,
+      0.12192552629241697
+    ]
+  },
+  "final_params": [
+    0.3417223709934818,
+    0.26223601304046723,
+    0.12192552629241697
+  ],
+  "warm_start": {
+    "init_from": "E:\\Pvn\\CS\\Projects\\Uncertainty-Aware PINNs for Trustworthy Flame Parameter Inference\\solvers\\runs\\tier4_case1\\case1_orig_hybrid_seed42\\models\\final-5500.pt",
+    "anchor_step": 5500,
+    "anchor_parameters": {
+      "sL": 0.3358327279980535,
+      "lam": 0.025830305451624225,
+      "Ea": 122275.16125812639
+    }
+  },
+  "param_columns": [
+    "sL",
+    "lam",
+    "Ea"
+  ],
+  "param_true": [
+    0.3435396153512045,
+    0.026,
+    121417.2
+  ],
+  "run_dir": "E:/Pvn/CS/Projects/Uncertainty-Aware PINNs for Trustworthy Flame Parameter Inference/solvers/runs/tier5_warmstart/case1_orig_hybrid_seed43_warmA/",
+  "checkpoint": "E:/Pvn/CS/Projects/Uncertainty-Aware PINNs for Trustworthy Flame Parameter Inference/solvers/runs/tier5_warmstart/case1_orig_hybrid_seed43_warmA/models\\final-1200.pt",
+  "inferred_params": {
+    "sL": {
+      "true": 0.3435396153512045,
+      "inferred": 0.3417223709934818,
+      "error_percent": 0.529
+    },
+    "lambda": {
+      "true": 0.026,
+      "inferred": 0.026223601304046724,
+      "error_percent": 0.86
+    },
+    "Ea": {
+      "true": 121417.2,
+      "inferred": 121925.52629241697,
+      "error_percent": 0.4187
+    }
+  },
+  "field_errors_l2re_pct": {
+    "T": 0.6072,
+    "YF": 1.1168,
+    "u": 0.6638,
+    "rho": 0.7413,
+    "omega": 5.1363,
+    "p": 1.0746
+  },
+  "total_wall_s": 48.250926299995626,
+  "pde_calls_total": 1446,
+  "git": {
+    "describe": "f200969",
+    "head": "f20096966fb1370eb1c729364e48746db9cb9752",
+    "branch": "feat/phase2-week1-fast-trainer"
+  },
+  "device": "NVIDIA GeForce RTX 4050 Laptop GPU"
+}

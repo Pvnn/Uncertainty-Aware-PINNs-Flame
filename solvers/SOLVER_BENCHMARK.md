@@ -231,6 +231,30 @@ L-BFGS up to 5,000 iterations. This closes the Task Assignment 2 criterion that 
 * L-BFGS stopped early (2,750 iterations) on seed 43 by its gradient tolerance; the other two used the 5,000-iteration cap.
 * Cost of one Case 1 run (hybrid, 149 to 282 s) is the number to use when budgeting the Module 3 ensembles.
 
+## 5b-6. Tier 5: warm-started ensemble members, Case 1 (17 Nov 2026, clean code `f200969`, RTX 4050 Laptop)
+
+Folder `solvers/runs/tier5_warmstart/`. Anchor: the Case 1 hybrid run of seed 42 (`tier4_case1`). Nine members (seeds 43 to 51); each seed draws its
+own observation noise and collocation points. Warm start = `fast_pinn.py --init-from <anchor final-*.pt>`: loads network weights and inferred
+parameters, skips Stage 1 (Case 3) and starts a fresh optimizer. Scratch reference = the full hybrid (500 Adam + L-BFGS up to 5,000) for the same seeds
+(43 and 44 from `tier4_case1`).
+
+| Member recipe | Mean wall-clock per member | Mean error: sL / lambda / E_a (%) | Cost vs scratch |
+| :--- | :--- | :--- | :--- |
+| Scratch hybrid | 189 s (132 to 232) | 0.76 / 6.57 / 0.86 | 1x |
+| Warm A: 200 Adam + L-BFGS up to 1,000, lr 3e-4 | 42 s (17 to 48) | 0.70 / 6.01 / 0.82 | 4.5x cheaper |
+| Warm B: 2,000 Adam, lr 3e-4 | **29 s (28 to 31)** | 0.71 / 5.97 / 0.81 | **6.5x cheaper** |
+
+* Per seed, all three recipes give almost the same error (for example seed 44: sL 0.11 %, lambda 5.2 %, E_a 0.84 % for each), so a warm-started member is as accurate as a
+  scratch one on its own data; the error is set by the noise draw, not by the recipe. Warm B is the cheapest and equal in accuracy; use it as the default member recipe.
+* Ensemble view (9 members, one dataset per member, errors against the known truth): the spread of the member estimates, as a fraction of the true
+  value, is sL 0.97 %, lambda 7.3 %, E_a 0.90 % for the warm ensembles (scratch: 1.09 / 7.8 / 0.93 %), and the 5th to 95th percentile range of the
+  members contains the truth for all three parameters. This is one set of members, not a coverage estimate; coverage needs repeated experiments (Module 4).
+* Cost of a 10-member ensemble: anchor (one scratch hybrid, about 190 s) + 9 x 29 s = about 7.5 min, against about 32 min for 10 scratch members. Fig 4 of the deck
+  (relative cost bars, currently "illustrative") can now use measured values.
+* Caveat: all members start from one anchor, so their errors are not independent of it; the anchor's seed (42) is not in the ensemble. Lambda has a large, noise-driven
+  spread (0.2 % to 13 %).
+* Case 3 warm start is implemented (same flag) but not benchmarked here.
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,

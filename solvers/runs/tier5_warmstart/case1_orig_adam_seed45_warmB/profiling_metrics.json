@@ -1,0 +1,74 @@
+{
+    "metadata": {
+        "run_name": "fast_pinn_case1_orig_adam",
+        "device": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "cuda_capability": "8.9",
+        "total_gpu_vram_mb": 6140.5,
+        "cuda_available": true,
+        "torch_version": "2.6.0+cu124",
+        "cpu_count_logical": 16,
+        "cpu_count_physical": 8
+    },
+    "timing": {
+        "total_wall_clock_sec": 28.06,
+        "compile_sec": 0.0,
+        "training_sec": 27.49,
+        "training_min": 0.46,
+        "ms_per_step": 13.747,
+        "steps_per_sec": 72.74,
+        "total_iterations": 2000,
+        "stages": {
+            "Stage 2 (Physics ODE + Data)": {
+                "iterations": 2000,
+                "start_time": 47386.7623209,
+                "end_time": 47414.2570233,
+                "duration_sec": 27.49,
+                "ms_per_step": 13.745,
+                "steps_per_sec": 72.75
+            }
+        },
+        "physics_breakdown": {}
+    },
+    "memory": {
+        "initial_gpu_vram_allocated_mb": 0.07,
+        "initial_gpu_vram_reserved_mb": 2.0,
+        "peak_gpu_vram_allocated_mb": 32.14,
+        "peak_gpu_vram_reserved_mb": 62.0,
+        "final_gpu_vram_allocated_mb": 16.53,
+        "initial_host_ram_mb": 653.76,
+        "peak_host_ram_mb": 1204.11,
+        "host_ram_delta_mb": 550.35
+    },
+    "optimization": {
+        "initial_loss": 0.019483716718740596,
+        "final_loss": 0.015050415709173242,
+        "best_loss": 0.015050415709173242,
+        "best_step": 2000,
+        "checkpoint_size_mb": 0.207
+    },
+    "parameters": {
+        "sL": {
+            "true": 0.3435396153512045,
+            "inferred": 0.3391661910839541,
+            "error_percent": 1.273
+        },
+        "lambda": {
+            "true": 0.026,
+            "inferred": 0.024575406412801273,
+            "error_percent": 5.4792
+        },
+        "Ea": {
+            "true": 121417.2,
+            "inferred": 120884.99179244625,
+            "error_percent": 0.4383
+        }
+    },
+    "field_errors_l2re": {
+        "T": 0.4532,
+        "YF": 0.8336,
+        "u": 1.3175,
+        "rho": 1.4653,
+        "omega": 3.8729,
+        "p": 2.6442
+    }
+}
