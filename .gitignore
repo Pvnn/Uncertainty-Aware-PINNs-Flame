@@ -32,3 +32,5 @@ desktop.ini
 .vscode/
 .idea/
 *.pdf
+# Run logs
+*.log

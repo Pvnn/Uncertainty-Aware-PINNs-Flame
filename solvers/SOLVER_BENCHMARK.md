@@ -1,0 +1,127 @@
+# Solver Benchmark (DRAFT): Module 2.1 / 2.2, Case 3
+
+Status: **draft, Week 1 of Phase 2.** GPU latency for the new engine is **not yet measured** (the GPU is busy with the
+50,000-step baseline rerun). All CPU numbers below are single-thread diagnostics, not the headline latency.
+
+## 1. Baseline (Phase 1, Case 3 inverse, `main_ctf_pre_inv.py`)
+
+| Item | Value | Source |
+| :--- | :--- | :--- |
+| Hardware | RTX 4050 Laptop (6 GB), i5-13420H, 16 GB, Windows 11, PyTorch 2.6.0+cu124, float64 | `counterflow_prem/RESULTS.md` |
+| Stage 2 step latency | **725.19 ms/step** (1.38 it/s) | `profiling_metrics.json` (10k-step run, seed unset) |
+| Stage 1 step latency | 9.13 ms/step | same |
+| E_a error (5,000 Stage 2 steps) | 5.93 % (lowest logged 4.64 %) | same |
+| Paper (RTX 3060) | ~168 ms/step, E_a error 1.55 % at 50,000 steps | Wu et al. 2025, Sec. 3.4 / Table 7 |
+| Full-length baseline rerun (done 17 Nov, seed 42, uninterrupted) | E_a error **1.42%** (paper 1.55%), Lambda error 13.82% (paper about 14%), Stage 2 **531.1 ms/step** (26,555 s = 7.4 h for 50,000 steps); E_a stays within 1.55% from step 10,900 | `counterflow_prem/RESULTS.md` section 9A |
+
+Note: steps 100 to 1,000 of that run took about 0.71 s/step but the 50,000-step average is 0.531 s/step, and the earlier 725 ms came
+from a different session. The headline speedup must therefore compare runs made back to back (the benchmark runner does this),
+not a new number against 725 ms or 531 ms from an earlier session.
+
+Target (Task Assignment 2): **under 200 ms/step**, or document the gap with profiler evidence.
+
+## 2. Precision is not the bottleneck
+
+| Test (`counterflow_prem/src/bench_precision.py`) | FP32 | FP64 |
+| :--- | :--- | :--- |
+| 4096x4096 matmul | 7.06 TFLOPS | 0.18 TFLOPS |
+| Stage 2 step (150 steps) | 761.0 ms | 758.9 ms |
+
+FP64 is 39x slower on raw arithmetic yet step latency is identical, so the step is launch/CPU-bound (many small
+kernels on 100 collocation points), not arithmetic-bound. This is why reducing the **number of operations** is
+the lever, not precision. (FP32 accuracy was not evaluated.)
+
+## 3. Module 2.1: vectorized autodiff (`vectorized_ad.py`)
+
+Deviation from the task wording: forward-mode `torch.func.jvp` (nested) instead of `vjp`/`vmap`. The network input
+is 1-D and points are independent, so one jvp with a tangent of ones gives d/dx of every output at every point,
+whereas reverse mode needs one backward per output column (23 in the original). Hessians and d(js)/dx are the nested
+second jvp.
+
+**Equivalence** (`python -m unittest solvers.test_vectorized_ad -v`, CPU, float64, real `ModifiedMLP` net):
+residuals and gradients for all 29 parameter tensors (including pCurv and Ea) agree to rtol 1e-9 relative to each
+tensor's max (observed ~1e-15) on random points, domain edges, and a perturbed network. Negative control: a 1e-6
+perturbation of one residual makes all 3 tests fail.
+
+**Operation counts, one residual + loss backward, 100 points** (`torch.profiler`, CPU):
+
+| Path | aten/autograd op calls | CPU 1-thread median |
+| :--- | :--- | :--- |
+| Original `Case.ode` (23 dde.grad calls) | 70,929 | 516 ms |
+| `VectorizedCtfOde` v0 (nested jvp over everything) | 33,590 (2.1x fewer) | 198 ms (2.6x) |
+| `VectorizedCtfOdeV1` (double sweep on cheap part only; properties get one sweep) | **19,436 (3.65x fewer)** | **120 ms (4.3x)** |
+
+Forward op count of the primal pieces (no derivatives): net 175, cal_mu 123, cal_Dkms_apo 113, cal_cps 100,
+omegaT_dot 191, omega_dot_mass 78, cal_lam 71, cal_rho 15, cal_Xs 14, cal_W 12 (~1,000 total). The 33.6k figure is
+therefore dominated by nested forward-mode tangents plus reverse-mode backward through them, mostly in cal_mu,
+cal_lam and cal_Dkms_apo.
+
+**v1 design:** the second (nested) derivative is applied only to the cheap network / mole-fraction algebra; the
+expensive properties (rho, mu, lam, D'km) get a single-level jvp with tangent (T_x, Ys_x), and d(js)/dx is assembled
+by the product rule (see `VectorizedCtfOdeV1` docstring). v0 and v1 both pass the equivalence tests (6 tests, rtol 1e-9,
+observed ~1e-15); a negative control (js_x scaled by 1 + 1e-6) makes all v1 tests fail.
+
+**Expectation (NOT a measurement):** if the GPU step is launch-bound, the op-count ratio predicts 725 / 3.65 = ~200 ms
+(v0 would have given ~340 ms) and the CPU-time ratio predicts ~170 ms, so v1 sits **right at the 200 ms target**.
+The GPU measurement (after the baseline rerun finishes) decides. Further options if still above target:
+precomputed constants / fused gas1d, CUDA graphs or `torch.compile`.
+
+## 4. Module 2.2: hybrid Adam + L-BFGS (`hybrid_lbfgs.py`, built; CPU mechanics tests only)
+
+Implementation and test details are in `solvers/M2_VECTORIZED_AD_NOTES.md` section 7.1. Key point for the benchmark:
+`set_LBFGS_options` does not update the per-step iteration count in DeepXDE 1.15.1, so the trainer overrides
+`iter_per_step`/`fun_per_step` explicitly; report E_a error against wall-clock and PDE-call counts, not iterations alone.
+
+Design notes (from DeepXDE 1.15.1 source):
+
+- `model.compile("L-BFGS")` uses `torch.optim.LBFGS` with `line_search_fn="strong_wolfe"` when `maxls > 0`
+  (`optimizers.set_LBFGS_options`; defaults maxcor=100, gtol=1e-8, maxiter=15000, maxls=50).
+- `external_trainable_variables` (pCurv, Ea) **are** appended to the L-BFGS parameter list (model.py ~364-368).
+- For L-BFGS the `iterations` argument of `train()` is ignored; the budget is `set_LBFGS_options(maxiter=...)`.
+- `_train_pytorch_lbfgs` calls `train_next_batch` once per outer loop; each outer loop runs up to `iter_per_step`
+  inner L-BFGS iterations on fixed points. `PDEPointResampler(period=10)` would change the objective between outer
+  loops, invalidating curvature history. Plan: **freeze collocation points during the L-BFGS phase**.
+- Switch: Adam (lr 1e-3, decay 0.95/1000 as in the paper) for 500 steps, then a fresh `compile("L-BFGS")`.
+- `main_ctf_pre_inv.py` restores the best-loss checkpoint after training (not valid with L-BFGS; the checkpoint
+  callback is epoch/period based). The hybrid trainer must report the final-iterate parameters.
+
+## 5. Case 1 compatibility
+
+`freely_prop_simple/src/configs/case_free_simple.py::ode` has one output with only `T_x` and `T_xx` (2 grad calls),
+so a vectorized version is a trivial single nested jvp but gains little (Case 1 is already ~2.5 min). `fast_pinn.py`
+will take the ODE engine as a pluggable callable per case.
+
+## 5b. How the GPU benchmark is run and reported (`solvers/benchmark.py`)
+
+```powershell
+# standalone PowerShell, GPU free (the runner refuses to start while main_ctf_pre_inv.py / fast_pinn.py is running)
+python solvers/benchmark.py run    --case case3 --seeds 42 43 44 --out-root solvers/runs/bench1 --n-iter 50000 --lbfgs-maxiter 5000
+python solvers/benchmark.py report --root solvers/runs/bench1      # writes BENCHMARK_REPORT.md + error-curve PNG
+```
+Configurations: baseline (orig+adam), v1_adam (2.1 alone), v1_hybrid (2.1 + 2.2), run as separate processes with the
+order rotated per seed (thermal throttling must not favour one configuration). The report gives step latency with
+speedup and a pass/fail against 200 ms, L-BFGS cost per iteration in wall-clock and PDE calls, final accuracy, and the
+step / wall-clock / PDE calls needed to reach and *stay below* E_a (and Lambda) error levels of 10, 5 and 3 %, and it
+warns when runs were on CPU, from uncommitted code, or single-seed. Numbers for this document must come from that
+report run on the GPU after the baseline job finishes and after the code is committed.
+(A CPU demo of the pipeline exists only to test the plumbing; its numbers are not results.)
+
+## 5c. Interface requests and open items for teammates
+
+* **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
+  called after the Case is built and before training data are created; the hook may replace `case.icbcocs` entries (and
+  `case.ob_*` for Case 3). The on-disk format of `data/noisy/` is **not** implemented because it has not been specified:
+  needed are file type, array names and shapes (x, T, u, species?), how the partial-observability mask is stored, the
+  manifest columns, and where the loader lives.
+* **Shared harness (Amritha):** the checkpoint helpers (`save_checkpoint` / `load_checkpoint`) were tested on a real
+  network for both testbeds (exact weight round trip, external variables stored in `extra`); `HARNESS_README.md` still says
+  they were untested and could be updated. `utils/harness.py` read both Case 1 and Case 3 run folders unchanged.
+  No `utils/` change is requested.
+* **Branch hygiene (everyone):** run folders (`solvers/runs/`) are generated output; decide whether to gitignore them
+  before the benchmark runs.
+
+## 6. Remaining for Week 2
+
+- 2.3 residual-adaptive collocation (RAD/RAR); note that adaptive points interact with L-BFGS (freeze after selection).
+- 2.4 loss balancing (gradient-statistics weights, Wang et al. 2021).
+- GPU benchmark table (step latency before/after, E_a error vs steps for Adam-only vs hybrid, seeds, hardware).
