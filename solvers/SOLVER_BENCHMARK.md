@@ -176,6 +176,36 @@ E_a 1.42 %, Lambda 13.82 % (`counterflow_prem/RESULTS.md` section 9A; main scrip
 * **Caveat 3:** the 3.39x end-to-end ratio compares a seeded fast_pinn run with the earlier main-script run; the controlled
   same-session latency ratio is 4.12x (section 5b-2).
 
+## 5b-4. Tier 3: long hybrid run (50,000 L-BFGS iterations) and stopping-rule replay (17 Nov 2026, code `8ab0f0c`, seed 42)
+
+Folder `solvers/runs/tier3_longhybrid/`. v1 engine, 1,000 points, 500 Adam steps then 50,000 L-BFGS iterations (207 ms/iteration, 10,533 s in total).
+
+| Run | E_a error | Lambda error | Train loss | Loss on fresh points |
+| :--- | :--- | :--- | :--- | :--- |
+| v1 + Adam 50k (100 pts) | 1.47 % | 13.76 % | n/a | n/a |
+| Hybrid, 5,000 L-BFGS its (3 seeds) | 1.69 to 1.72 % | 14.0 to 14.1 % | about 0.07 to 0.08 | about 0.07 to 0.10 |
+| Hybrid, 50,000 L-BFGS its (seed 42) | **0.06 %** (last 50 logs: 0.00 to 0.19 %) | 13.69 % | 0.0089 | **76.5** |
+
+Trajectory of E_a error in the long run: 1.7 % (its 2,000 to 10,000), slow rise to about 2.0 % (24,000), then a fall between
+28,000 and 30,000 to 0.16 %, then 0.2 to 0.7 % until the end. Lambda falls from 14.1 % to about 13.7 % at the same time. The
+trend visible at 5,000 or 20,000 iterations does not predict the end state.
+
+**Field errors (L2 relative, %)** u / T / Y_H2O / rho: Adam 50k 2.17 / 2.15 / 2.45 / 0.95; hybrid 5k (3 seeds) 2.32 to 2.38 / 2.23
+to 2.25 / 2.56 to 2.57 / 1.11 to 1.14; hybrid 50k **1.56 / 1.44 / 1.80 / 1.25**. The long run has lower field errors for most
+variables (rho slightly higher). The fresh-point loss of 76.5 is a residual on new points, not a field error: it says the PDE
+residual is large somewhere between the frozen points, even though the fields match the reference. Where is not yet known.
+
+**Stopping-rule replay** (offline, on saved `parameters_history.csv` and `losses_history.csv`; a fresh-point-loss rule could not be
+replayed because that quantity was not logged over time). Parameter-plateau rule (relative range of E_a and Lambda over a window
+of 20 to 40 logs below 0.1 to 0.3 %): stops at step 2,050 to 3,200 with E_a 1.69 to 1.76 % on all four runs. Train-loss plateau
+rule (drop below 5 % over 20 logs): step 3,450 to 4,500, E_a 1.70 to 1.72 %. These rules cut the 5k runs by about 40 %, but they
+stop on the plateau at 1.7 %, so they miss both the transient 0.38 % dip and the late 0.06 % of the long run. Neither signal
+can detect the late improvement.
+
+**Status of the decision:** the short hybrid (5,000 iterations, about 21 min) is the safe, repeatable option with 3 seeds. The long
+run is better on parameters and fields but costs 2.9 h (more than Adam, 2.2 h), has 1 seed and large residuals on fresh points;
+whether 0.06 % is repeatable is unknown. Open: seeds 43 and 44 at 50k, and logging the fresh-point loss during L-BFGS.
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
