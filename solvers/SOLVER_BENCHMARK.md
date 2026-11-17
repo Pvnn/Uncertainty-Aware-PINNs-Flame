@@ -211,6 +211,26 @@ loss within 1.3x of train loss on 3 seeds; (3) repeatability: the 5k result agre
 needed. The 0.06 % E_a of the long run is a single-seed observation, not a headline; it is reported as a negative result that
 motivates refreshed or adaptive collocation points (Module 2.3). Week 2: log the fresh-point loss during L-BFGS.
 
+## 5b-5. Tier 4: Case 1 end to end on the GPU (17 Nov 2026, clean code `48f5a63`, RTX 4050 Laptop, seeds 42, 43, 44)
+
+Folder `solvers/runs/tier4_case1/`. Case 1 (simplified freely-propagating flame; infers sL, lambda, E_a), original engine (its residual has two
+derivative calls), 1,001 points, 2 % noise, 10 observations. Baseline = Adam 30,000 steps (Phase 1 setting); hybrid = 500 Adam steps +
+L-BFGS up to 5,000 iterations. This closes the Task Assignment 2 criterion that `fast_pinn.py` runs end to end on Case 1 as well as Case 3.
+
+| Run | Wall-clock (s) | sL error (%) | lambda error (%) | E_a error (%) | L-BFGS iterations |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Adam 30k, seed 42 / 43 / 44 | 464 / 413 / 384 | 2.24 / 0.53 / 0.39 | 0.64 / 0.83 / 6.28 | 0.71 / 0.42 / 0.91 | n/a |
+| Hybrid, seed 42 / 43 / 44 | 282 / 149 / 232 | 2.24 / 0.53 / 0.11 | 0.65 / 0.82 / 5.18 | 0.71 / 0.42 / 0.84 | 5000 / 2750 / 5000 |
+
+* Adam step cost is 13.7 ms (Case 1 is small and launch-bound, so the 4x engine gain does not apply). The hybrid is about 1.9x faster
+  on average (mean 221 s against 420 s), 1.4 to 2.6x per seed, for identical accuracy to within the seed spread.
+* The error of each seed is almost the same for both optimisers (for example sL 2.24 % on seed 42 for both), so the remaining error is
+  set by the seed (the observation noise draw and initialisation), not by the optimiser. Not yet verified by varying the noise seed alone.
+* For Case 1 the loss on test points equals the train loss because there is no resampling and the test set is the training set, so
+  the fresh-point overfitting check of Case 3 cannot be repeated here without a separate set of points.
+* L-BFGS stopped early (2,750 iterations) on seed 43 by its gradient tolerance; the other two used the 5,000-iteration cap.
+* Cost of one Case 1 run (hybrid, 149 to 282 s) is the number to use when budgeting the Module 3 ensembles.
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
