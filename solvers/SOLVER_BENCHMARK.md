@@ -316,6 +316,21 @@ Lambda to the last digit.
 * Consequence for the write-up: do not describe 14 % as a "reference discretisation floor" or as weak identifiability. What is established is that it is the same for Adam, hybrid,
   every seed and both engines (so not an optimisation artefact) and that the reference Lambda itself is grid-converged to under 1 %.
 
+## 5b-8. Tier 8: Case 3 hybrid with the pressure fixed (`--fix-pressure`) (18 Nov 2026, code `28dc5d0`, RTX 4050 Laptop, seeds 42/43/44)
+
+Same recipe as Tier 2 (v1 engine, Adam 500 then L-BFGS 5,000 iterations, 1,000 collocation points); the only change is `--fix-pressure`.
+Command: `python solvers/benchmark.py run --case case3 --seeds 42 43 44 --configs v1_hybrid --fix-pressure --n-domain 1000 --adam-steps 500 --lbfgs-maxiter 5000 --iter-per-step 50 --out-root solversuns	ier8_fixedP`.
+
+| | Lambda error | E_a error | wall-clock |
+|---|---|---|---|
+| Tier 2, as-built (gas at 1.14 atm), seeds 42/43/44 | 14.05 % (14.00 to 14.11) | 1.70 % (1.69 to 1.72) | about 1,290 s |
+| **Tier 8, pressure fixed**, seed 42 / 43 / 44 | **0.072 / 0.073 / 0.072 %** | **0.85 / 0.82 / 0.84 %** | 1,176 / 1,163 / 1,225 s |
+
+* Inferred Lambda about -13,656 vs the true -13,646: the 14 % error is gone, a factor of about 195 lower, and the spread across seeds is tiny.
+* E_a error halves (1.70 to 0.84 %); field L2 relative errors are 0.02 to 1.4 % (u 1.09, V 0.12, T 1.03, rho 0.64 %).
+* The speed is unchanged (about 20 min), so the fix costs nothing.
+* Caveats: 3 seeds with the same observation noise level (none); one case. Only the hybrid was rerun; the as-built numbers for Adam and the Phase 1 baseline (E_a 1.42 %, Lambda 13.82 %) have not been rerun with the fix.
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
