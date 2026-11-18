@@ -218,6 +218,14 @@ class FastPinnSwitches(unittest.TestCase):
         b = run(_cfg(self.tmp.name, case="case1", engine="orig", optimizer="adam", n_iter=250, seed=3, save_better=True))
         self.assertTrue([f for f in os.listdir(b["run_dir"] + "models") if f.startswith("model_better")])
 
+    def test_fix_pressure_resets_gas_to_one_atm(self):
+        # documents the Phase 1 behaviour: Case.__init__ leaves the shared gas near 1.14 atm unless fix_pressure is set
+        a, ba = run(_cfg(self.tmp.name, case="case3", engine="v1", optimizer="adam", n_iter=1, seed=1), return_built=True)
+        b, bb = run(_cfg(self.tmp.name, case="case3", engine="v1", optimizer="adam", n_iter=1, seed=1, fix_pressure=True),
+                    return_built=True)
+        self.assertGreater(abs(ba.args.gas.P - 101325.0), 5000.0, "the Phase 1 pressure drift is no longer present")
+        self.assertAlmostEqual(bb.args.gas.P, 101325.0, delta=1e-6)
+
 
 if __name__ == "__main__":
     unittest.main()

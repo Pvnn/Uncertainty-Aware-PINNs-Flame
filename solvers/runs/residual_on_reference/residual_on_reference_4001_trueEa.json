@@ -1,0 +1,55 @@
+{
+  "fix_pressure": false,
+  "Ea_used": 83680000.0,
+  "gas_pressure_after_Case_Pa": 115734.89505247382,
+  "gas_pressure_used_Pa": 115734.89505247382,
+  "grid": 4001,
+  "lambda_cantera": -13575.25319591044,
+  "lambda_pinn_loss_minimum": -15564.5,
+  "implied_lambda": {
+    "least_squares_all": -15504.151116003632,
+    "mean": -15504.151116003624,
+    "median": -15505.852494266952,
+    "std": 223.41730287210677,
+    "min": -16341.567682934783,
+    "max": -14881.933124307167
+  },
+  "implied_lambda_by_zone": {
+    "preheat (x < xT - 1 mm)": {
+      "mean": -15505.852931993513,
+      "std": 0.003053905150346762,
+      "n": 1130
+    },
+    "flame (|x - xT| <= 1 mm)": {
+      "mean": -15681.463653679177,
+      "std": 248.3702287213476,
+      "n": 421
+    },
+    "burnt (x > xT + 1 mm)": {
+      "mean": -15472.884627465455,
+      "std": 254.04613543971683,
+      "n": 2449
+    }
+  },
+  "x_steepest_T": 0.0068650000000000004,
+  "mean_square_residuals_at_cantera_lambda": {
+    "continuity": 8.661776612271797e-11,
+    "momentum_r": 0.4716489103607881,
+    "energy": 2.227658766410235,
+    "specie_O2": 1.1038062828025672,
+    "specie_H2O": 2.076493147871969,
+    "specie_CH4": 1.8184574262808266,
+    "specie_CO2": 1.4911760946243258,
+    "specie_N2": 0.0007649140378418177
+  },
+  "mean_square_residuals_at_pinn_lambda": {
+    "continuity": 8.661776612271797e-11,
+    "momentum_r": 0.006699327340270553,
+    "energy": 2.227658766410235,
+    "specie_O2": 1.1038062828025672,
+    "specie_H2O": 2.076493147871969,
+    "specie_CH4": 1.8184574262808266,
+    "specie_CO2": 1.4911760946243258,
+    "specie_N2": 0.0007649140378418177
+  }
+}

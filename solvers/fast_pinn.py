@@ -94,6 +94,7 @@ class FastPinnConfig:
     noise_level: float = 0.0
     n_domain: int = 100
     n_test: int = 100
+    fix_pressure: bool = False         # reset the gas to 1 atm after Case.__init__ (which leaves it at about 1.14 atm)
     resample_period: int = 10
     # Case 1 (defaults = Phase 1 script)
     case1_n_ob: int = 10
@@ -174,6 +175,10 @@ def _build_case3(cfg, run_dir, counter):
     from utils.dataset_modi import ScaledDataSet
 
     args, case, net = build_case3(n_ob=cfg.n_ob, noise_level=cfg.noise_level)
+    if cfg.fix_pressure:
+        # Case.__init__ sets the composition at constant density (args.gas.X = ...), which moves the shared gas to about
+        # 115,735 Pa; Gas1D reads gas.P on every call. See solvers/SOLVER_BENCHMARK.md section 5b-7.
+        args.gas.TP = args.gas.T, args.p
     if cfg.observation_hook is not None:
         cfg.observation_hook(case, args)
     n_spe = args.gas.n_species
@@ -390,6 +395,8 @@ def main(argv=None):
     p.add_argument("--n-domain", type=int, default=100,
                    help="number of PDE collocation points (case3; the paper uses 100, redrawn every 10 steps)")
     p.add_argument("--plots", action="store_true")
+    p.add_argument("--fix-pressure", action="store_true",
+                   help="case3: reset the Cantera gas to 1 atm after the Case is built (default off: reproduces earlier runs)")
     p.add_argument("--init-from", default=None,
                    help="warm start: final-*.pt of an anchor run (skips Stage 1; for ensemble fine-tuning)")
     p.add_argument("--adam-lr", type=float, default=1e-3, help="Adam learning rate (lower it for fine-tuning)")
@@ -398,7 +405,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     cfg = FastPinnConfig(case=a.case, engine=a.engine, optimizer=a.optimizer, seed=a.seed, out_root=a.out_root,
                          tag=a.tag, n_iter=a.n_iter, stage1_steps=a.stage1_steps, plots=a.plots, n_domain=a.n_domain,
-                         init_from=a.init_from, save_better=a.save_better,
+                         init_from=a.init_from, save_better=a.save_better, fix_pressure=a.fix_pressure,
                          hybrid=HybridConfig(adam_steps=a.adam_steps, adam_lr=a.adam_lr, lbfgs_maxiter=a.lbfgs_maxiter,
                                              lbfgs_iter_per_step=a.iter_per_step))
     s = run(cfg)
