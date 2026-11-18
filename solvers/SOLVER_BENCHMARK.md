@@ -362,3 +362,12 @@ Command: `python solvers/benchmark.py run --case case3 --seeds 42 43 44 --config
 - 2.3 residual-adaptive collocation (RAD/RAR); note that adaptive points interact with L-BFGS (freeze after selection).
 - 2.4 loss balancing (gradient-statistics weights, Wang et al. 2021).
 - GPU benchmark table (step latency before/after, E_a error vs steps for Adam-only vs hybrid, seeds, hardware).
+
+## 6b. Plan after the Tier 9 reruns (updated 18 Nov 2026, evening)
+
+Order, with what each one decides:
+
+1. **After the v1+Adam 50k rerun (GPU free):** (a) `generalization.py` on the Phase 1 baseline and Adam reruns (add `--checkpoint`; the baseline writes `model_last-*.pt`, not `final-*.pt`, and check the column order of its `losses_history.csv`); (b) write 5b-9 and RESULTS 9B; (c) rerun the Case 3 warm-start ensemble with the fix (anchor: Tier 8 seed 42 `final-5500.pt`).
+2. **Ensemble decision (needs a choice before step 1c):** Case 3 runs are noise-free, so members would differ only in collocation points and the spread would measure optimisation variance, not uncertainty. Either use built-in 2 % noise with a different noise seed per member until Module 1 delivers Case 3 files, or label the run a cost benchmark only.
+3. **Module 1 hand-off:** `solvers/noisy_data.py` (observation hook for the `data/noisy/case1/*.npz` format, test `test_noisy_data.py`) is done; acceptance run against Module 1's own table in `solvers/runs/tier10_case1_noisy/`. Case 3 dataset spec sent to Module 1: 501-point 1 atm phi 0.8 reference, observe u, V, T and the five species, Lambda -13,646, E_a 8.368e7.
+4. Then 2.3 adaptive collocation and 2.4 loss balancing (time-boxed to 29 Nov), tested with the fixed pressure.
