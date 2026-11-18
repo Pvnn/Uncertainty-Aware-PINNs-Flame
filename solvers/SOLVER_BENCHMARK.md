@@ -106,6 +106,18 @@ python solvers/benchmark.py run    --case case3 --seeds 42 43 44 --out-root solv
 * The speed is unchanged (about 20 min), so the fix costs nothing.
 * Caveats: 3 seeds with the same observation noise level (none); one case. Only the hybrid was rerun; the as-built numbers for Adam and the Phase 1 baseline (E_a 1.42 %, Lambda 13.82 %) have not been rerun with the fix.
 
+**Generalisation check** (`solvers/generalization.py`, CPU; 5 fresh draws of 1,000 random points; fields on the 4,001-point Cantera solution; JSON next to each tier):
+
+| Model | fresh-point PDE loss | train PDE loss | ratio | field L2RE vs its 501-point data | vs the 4,001-point solution (all points = the 3,500 unseen points) |
+|---|---|---|---|---|---|
+| Tier 8 fixed pressure, seeds 42/43/44 | 0.0072 / 0.0062 / 0.0057 | 0.0053 / 0.0046 / 0.0049 | **1.37 / 1.36 / 1.16** | 0.02 to 1.4 % | worst field 2.99 % (u 2.5, T 2.1, V 0.7) |
+| Tier 2 as built (1.14 atm), seeds 42/43/44 | 0.030 / 0.030 / 0.027 | 0.025 / 0.025 / 0.026 | 1.23 / 1.19 / 1.05 | 1.0 to 1.7 % | worst field 4.7 % |
+
+* The physics holds off the training points (residual within 1.4x of train; compare 8,500x for the 50k L-BFGS run in 5b-4), so the fixed models are not overfitted to their frozen points.
+* The 2.5 to 3 % against the 4,001-point solution is the **data**, not the network: the 501-point Cantera solution that generated the observations is itself 0.7 to 1.9 % from the 4,001-point one
+  (u 1.74, T 1.39, H2O 1.81, CO2 1.89 %), and the network is within 0.02 to 1.4 % of that 501-point data. The unseen-point error equals the all-point error (the field error is smooth, not concentrated between grid points).
+* Fixed vs as built: the PDE residual is 4 to 5x lower (0.006 vs 0.03), the field error against the converged solution is lower (3.0 vs 4.7 %).
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
