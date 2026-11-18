@@ -34,7 +34,12 @@ True values: s_L 0.34354 m/s, lambda 0.026 W/(m K), E_a 121417 J/mol.
 |---|---|---|---|---|---|
 | Gaussian 5 %, N_obs 25 | +2.10 % | +10.70 % | +0.76 % | 1.89 % | 179.5 s |
 | Gaussian 10 %, N_obs 10 | +7.24 % | -14.24 % | -2.46 % | 2.97 % | 170.6 s |
+| Gaussian 5 %, N_obs 25, repeated on laptop | +2.16 % | +10.64 % | +0.76 % | 1.93 % | 309.7 s (laptop) |
 | Phase 1 reference: 2 % relative noise, 10 uniform points | -2.27 % | -0.70 % | +0.71 % | 0.44 % | 325.7 s (laptop) |
+
+Cross-machine check: the 5 % / N_obs 25 run repeated on the laptop (Windows, i5-11320H, 8 GB, CPU only) agrees
+with the cloud run to within 0.06 percentage points on every parameter, so `--data_file` works on Windows and
+the result does not depend on the machine beyond floating-point noise.
 
 Both runs converge and the inferred values are physically sensible, so the data is usable. Error grows with
 noise and with fewer sensors, as expected. lambda is the least identifiable parameter (also the largest error
