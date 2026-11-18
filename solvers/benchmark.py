@@ -66,8 +66,8 @@ def command_for(case, engine, optimizer, seed, out_root, a):
         cmd += ["--stage1-steps", str(a.stage1_steps)]
     if getattr(a, "n_domain", None) is not None:
         cmd += ["--n-domain", str(a.n_domain)]
-    if getattr(a, "fix_pressure", False) and case == "case3":
-        cmd += ["--fix-pressure"]
+    if getattr(a, "legacy_pressure", False) and case == "case3":
+        cmd += ["--legacy-pressure"]
     if optimizer == "hybrid":
         cmd += ["--adam-steps", str(a.adam_steps), "--lbfgs-maxiter", str(a.lbfgs_maxiter),
                 "--iter-per-step", str(a.iter_per_step)]
@@ -355,7 +355,7 @@ def main(argv=None):
     r.add_argument("--out-root", required=True)
     r.add_argument("--n-iter", type=int, default=None, help="Stage 2 Adam steps for the adam configs")
     r.add_argument("--stage1-steps", type=int, default=None)
-    r.add_argument("--fix-pressure", action="store_true", help="case3: reset the gas to 1 atm after building the Case")
+    r.add_argument("--legacy-pressure", action="store_true", help="case3: Phase 1 behaviour (gas left at 1.14 atm after Case.__init__); default is the fixed 1 atm")
     r.add_argument("--n-domain", type=int, default=None, help="PDE collocation points (fast_pinn default 100)")
     r.add_argument("--adam-steps", type=int, default=500)
     r.add_argument("--lbfgs-maxiter", type=int, default=5000)

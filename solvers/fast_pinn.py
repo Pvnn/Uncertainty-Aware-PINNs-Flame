@@ -94,7 +94,7 @@ class FastPinnConfig:
     noise_level: float = 0.0
     n_domain: int = 100
     n_test: int = 100
-    fix_pressure: bool = False         # reset the gas to 1 atm after Case.__init__ (which leaves it at about 1.14 atm)
+    fix_pressure: bool = True          # reset the gas to 1 atm after Case.__init__ (which leaves it at about 1.14 atm); False = Phase 1 behaviour
     resample_period: int = 10
     # Case 1 (defaults = Phase 1 script)
     case1_n_ob: int = 10
@@ -395,8 +395,8 @@ def main(argv=None):
     p.add_argument("--n-domain", type=int, default=100,
                    help="number of PDE collocation points (case3; the paper uses 100, redrawn every 10 steps)")
     p.add_argument("--plots", action="store_true")
-    p.add_argument("--fix-pressure", action="store_true",
-                   help="case3: reset the Cantera gas to 1 atm after the Case is built (default off: reproduces earlier runs)")
+    p.add_argument("--legacy-pressure", action="store_true",
+                   help="case3: keep the Phase 1 behaviour (gas left at about 1.14 atm after Case.__init__). Default: reset to 1 atm")
     p.add_argument("--init-from", default=None,
                    help="warm start: final-*.pt of an anchor run (skips Stage 1; for ensemble fine-tuning)")
     p.add_argument("--adam-lr", type=float, default=1e-3, help="Adam learning rate (lower it for fine-tuning)")
@@ -405,7 +405,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     cfg = FastPinnConfig(case=a.case, engine=a.engine, optimizer=a.optimizer, seed=a.seed, out_root=a.out_root,
                          tag=a.tag, n_iter=a.n_iter, stage1_steps=a.stage1_steps, plots=a.plots, n_domain=a.n_domain,
-                         init_from=a.init_from, save_better=a.save_better, fix_pressure=a.fix_pressure,
+                         init_from=a.init_from, save_better=a.save_better, fix_pressure=not a.legacy_pressure,
                          hybrid=HybridConfig(adam_steps=a.adam_steps, adam_lr=a.adam_lr, lbfgs_maxiter=a.lbfgs_maxiter,
                                              lbfgs_iter_per_step=a.iter_per_step))
     s = run(cfg)

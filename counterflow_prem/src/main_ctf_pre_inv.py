@@ -37,6 +37,10 @@ dde.config.real.set_float64()
 
 def main(args):
     case = Case(args)
+    if not args.legacy_pressure:
+        # Case.__init__ sets the composition at constant density, which leaves the shared gas at about 1.14 atm; Gas1D reads gas.P
+        # on every call. Reset it to the target pressure (solvers/SOLVER_BENCHMARK.md section 5b-7).
+        args.gas.TP = args.gas.T, args.p
     mech_name = args.gas.source.split(".")[0]
     # case_name = mech_name
     case_name = mech_name + "/p{:.2f}_phi{:.2f}".format(case.p/101325, case.phi)
@@ -344,6 +348,8 @@ if __name__ == "__main__":
                              "(use the same --seed/--n_iter_s1; pass --n_iter as the TOTAL target)")
     parser.add_argument("--ckpt_period", type=int, default=500,
                         help="save the full resumable state every N Stage 2 steps (0 disables; keep a multiple of 100)")
+    parser.add_argument("--legacy_pressure", action="store_true",
+                        help="reproduce Phase 1 exactly (gas left at about 1.14 atm after Case.__init__); default resets it to 1 atm")
     parser.add_argument("--results_root", type=str, default="../results", help="parent folder of the run folders")
 
     # ----------------------------------------------------------------------

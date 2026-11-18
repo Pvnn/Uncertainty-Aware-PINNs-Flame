@@ -220,9 +220,9 @@ class FastPinnSwitches(unittest.TestCase):
 
     def test_fix_pressure_resets_gas_to_one_atm(self):
         # documents the Phase 1 behaviour: Case.__init__ leaves the shared gas near 1.14 atm unless fix_pressure is set
-        a, ba = run(_cfg(self.tmp.name, case="case3", engine="v1", optimizer="adam", n_iter=1, seed=1), return_built=True)
-        b, bb = run(_cfg(self.tmp.name, case="case3", engine="v1", optimizer="adam", n_iter=1, seed=1, fix_pressure=True),
-                    return_built=True)
+        a, ba = run(_cfg(self.tmp.name, case="case3", engine="v1", optimizer="adam", n_iter=1, seed=1, fix_pressure=False), return_built=True)
+        b, bb = run(_cfg(self.tmp.name, case="case3", engine="v1", optimizer="adam", n_iter=1, seed=1),
+                    return_built=True)  # default is the fixed pressure
         self.assertGreater(abs(ba.args.gas.P - 101325.0), 5000.0, "the Phase 1 pressure drift is no longer present")
         self.assertAlmostEqual(bb.args.gas.P, 101325.0, delta=1e-6)
 
