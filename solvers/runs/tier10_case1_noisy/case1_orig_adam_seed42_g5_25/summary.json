@@ -1,0 +1,84 @@
+{
+  "config": {
+    "adam_steps": 30000,
+    "adam_lr": 0.001,
+    "adam_decay": [
+      "step",
+      1000,
+      0.95
+    ],
+    "lbfgs_maxiter": 5000,
+    "lbfgs_iter_per_step": 50,
+    "lbfgs_fun_ratio": 2.0,
+    "lbfgs_maxcor": 100,
+    "lbfgs_maxls": 50,
+    "lbfgs_gtol": 1e-08,
+    "lbfgs_ftol": 0.0,
+    "display_every": 100
+  },
+  "adam": {
+    "steps": 30000,
+    "wall_s": 454.95555550001154,
+    "pde_calls": 30602,
+    "step_at_end": 30000,
+    "loss_train": 0.2007943089164488,
+    "params": [
+      0.35088877297010423,
+      0.2876785145657841,
+      0.12234538956716821
+    ]
+  },
+  "lbfgs": null,
+  "resampler_removed_for_lbfgs": false,
+  "final_params": [
+    0.35088877297010423,
+    0.2876785145657841,
+    0.12234538956716821
+  ],
+  "warm_start": null,
+  "param_columns": [
+    "sL",
+    "lam",
+    "Ea"
+  ],
+  "param_true": [
+    0.3435396153512045,
+    0.026,
+    121417.2
+  ],
+  "run_dir": "E:/Pvn/CS/Projects/Uncertainty-Aware PINNs for Trustworthy Flame Parameter Inference/solvers/runs/tier10_case1_noisy/case1_orig_adam_seed42_g5_25/",
+  "checkpoint": "E:/Pvn/CS/Projects/Uncertainty-Aware PINNs for Trustworthy Flame Parameter Inference/solvers/runs/tier10_case1_noisy/case1_orig_adam_seed42_g5_25/models\\final-30000.pt",
+  "inferred_params": {
+    "sL": {
+      "true": 0.3435396153512045,
+      "inferred": 0.35088877297010423,
+      "error_percent": 2.1392
+    },
+    "lambda": {
+      "true": 0.026,
+      "inferred": 0.028767851456578408,
+      "error_percent": 10.6456
+    },
+    "Ea": {
+      "true": 121417.2,
+      "inferred": 122345.38956716823,
+      "error_percent": 0.7645
+    }
+  },
+  "field_errors_l2re_pct": {
+    "T": 1.8406,
+    "YF": 3.3851,
+    "u": 2.6717,
+    "rho": 2.4712,
+    "omega": 17.9251,
+    "p": 4.566
+  },
+  "total_wall_s": 457.21447420000914,
+  "pde_calls_total": 30602,
+  "git": {
+    "describe": "cb9883b-dirty",
+    "head": "cb9883b0b6c7cbedbab33c8934cc068b67e2bff1",
+    "branch": "feat/phase2-week1-fast-trainer"
+  },
+  "device": "CPU"
+}

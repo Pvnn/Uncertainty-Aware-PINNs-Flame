@@ -49,13 +49,30 @@ def l2re(pred, ref):
     return float(np.linalg.norm(pred - ref) / np.linalg.norm(ref) * 100.0)
 
 
-def check(run_dir, legacy_pressure=False, draws=5, n=1000, sim_cache={}):
-    ck = H.latest_checkpoint(run_dir, "final") or sorted(glob.glob(os.path.join(run_dir, "models", "final-*.pt")))[-1]
+def _load_baseline(ck, run_dir, built, scales):
+    """Phase 1 checkpoints (DeepXDE's own files) hold only the network; the inferred parameters are in the last row of
+    parameters_history.csv (physical values; the step must match the checkpoint)."""
+    H.load_checkpoint(ck, built.net)
+    with open(os.path.join(run_dir, "parameters_history.csv")) as f:
+        rows = [r for r in csv.reader(f) if r and not r[0].lstrip().startswith(("#", "e", "s"))]
+    step, lam, ea = (float(v) for v in rows[-1][:3])
+    stem = os.path.basename(ck)
+    assert str(int(step)) in stem, f"last parameters row is step {int(step)} but the checkpoint is {stem}"
+    with torch.no_grad():
+        built.para_dict["pCurv"].fill_(lam * scales["pCurv"])
+        built.para_dict["Ea1"].fill_(ea * scales["Ea1"])
+
+
+def check(run_dir, legacy_pressure=False, draws=5, n=1000, sim_cache={}, checkpoint=None):
+    ck = checkpoint or H.latest_checkpoint(run_dir, "final") or sorted(glob.glob(os.path.join(run_dir, "models", "final-*.pt")))[-1]
     args, case, net = build_case3(n_ob=16, noise_level=0.0)
     if not legacy_pressure:
         args.gas.TP = args.gas.T, args.p
     built = SimpleNamespace(net=net, para_dict={"pCurv": case.pCurv_infe_s, "Ea1": case.Eas_infe_s[0]}, scales=args.scales)
-    _warm_start(ck, built)
+    if (torch.load(ck, map_location="cpu").get("extra") or {}).get("external_variables"):
+        _warm_start(ck, built)
+    else:
+        _load_baseline(ck, run_dir, built, args.scales)
     net.eval()
     ode = make_ode(case, net, "v1")
 
@@ -127,11 +144,12 @@ def main():
     ap.add_argument("--legacy-pressure", action="store_true")
     ap.add_argument("--draws", type=int, default=5)
     ap.add_argument("--n", type=int, default=1000)
+    ap.add_argument("--checkpoint", default=None, help="checkpoint to load (default: final-*.pt of the run); one per run folder")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
     out = []
     for r in a.runs:
-        s = check(r.rstrip("/\\"), a.legacy_pressure, a.draws, a.n)
+        s = check(r.rstrip("/\\"), a.legacy_pressure, a.draws, a.n, checkpoint=a.checkpoint)
         out.append(s)
         fp = s["fresh_point_pde_loss"]
         print(f"{os.path.basename(r.rstrip('/'))}: Lambda {s['Lambda']['error_pct']:.3f} %  Ea {s['Ea']['error_pct']:.3f} %  "

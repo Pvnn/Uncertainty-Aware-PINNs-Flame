@@ -16,7 +16,7 @@
 > 1.142 x (-13,575) = -15,505, which is what every run infers. Evidence: `solvers/SOLVER_BENCHMARK.md` sections 5b-7 and 5b-8
 > (residual of the PINN's own equations on the exact Cantera fields: implied Lambda -15,504 as built, -13,577 with the pressure reset;
 > momentum residual 0.47 -> 2.3e-5). With the pressure reset the hybrid trainer gets **Lambda 0.07 %, E_a 0.84 %** (3 seeds); the
-> full-length baseline rerun with the fix is in section 9B. Every Lambda and E_a number below this box was produced with the bug and is
+> full-length baseline rerun with the fix is in section 9B (Lambda 0.089 %, E_a 0.678 %). Every Lambda and E_a number below this box was produced with the bug and is
 > kept as the record of what Phase 1 measured; the paper's explanation quoted in section 9.4 is therefore not supported by our evidence.
 > The fix is the default from commit `d63fc53` (`--legacy_pressure` restores the old behaviour).
 
@@ -254,6 +254,20 @@ Profiler (this run): physics residual forward 201.6 ms, physics backward 313.8 m
 Peak GPU memory 214.6 MB allocated. Stage 2 steps 531.1 ms against the 200 ms target of Module 2.
 
 ---
+
+## 9B. Full-length reproduction with the pressure fixed (seed 42, 18 Nov 2026)
+
+Command: `python main_ctf_pre_inv.py --n_iter_s1 5000 --n_iter 50000 --seed 42 --ckpt_period 0 --results_root <repo>/solvers/runs/tier9_baseline_fixedP` (code `d63fc53`, pressure reset is the default; `--legacy_pressure` reproduces 9A). Run folder: `solvers/runs/tier9_baseline_fixedP/1S_CH4_MP1/p1.00_phi0.80/inverse/.../1/`. RTX 4050 Laptop, float64, uninterrupted.
+
+| Quantity | Paper | 9A (as built) | **9B (pressure fixed)** |
+| :--- | :--- | :--- | :--- |
+| $E_a$ error (step 50,000) | 1.55 % | 1.42 % | **0.678 %** (8.3113e7 vs 8.368e7) |
+| $\Lambda$ error (step 50,000) | about 14 % | 13.82 % | **0.089 %** (-13,634 vs -13,646) |
+| Field L2RE (u, V, T, Y, rho) | | 0.0 to 1.4 % | 0.02 to 1.24 % (T 0.90, u 0.92, rho 0.55 %) |
+| Stage 2 time | | 531 ms/step | 558.5 ms/step (27,923 s) |
+| Fresh-point PDE loss / train loss | | | 0.0199 / 0.0083 (ratio 2.4) |
+
+The about-14 % Lambda plateau reported by the paper and reproduced in 9A is the setup offset described in the correction box at the top. Seed 42 only. Details: `solvers/SOLVER_BENCHMARK.md` 5b-9.
 
 ## 10. Baseline Targets for Module 2 (Fast Trainer) to Beat
 

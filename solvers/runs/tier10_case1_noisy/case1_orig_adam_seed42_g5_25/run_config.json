@@ -1,0 +1,53 @@
+{
+  "config": {
+    "case": "case1",
+    "engine": "orig",
+    "optimizer": "adam",
+    "seed": 42,
+    "out_root": "solvers/runs/tier10_case1_noisy",
+    "tag": "g5_25",
+    "n_iter": 30000,
+    "hybrid": {
+      "adam_steps": 500,
+      "adam_lr": 0.001,
+      "adam_decay": [
+        "step",
+        1000,
+        0.95
+      ],
+      "lbfgs_maxiter": 5000,
+      "lbfgs_iter_per_step": 50,
+      "lbfgs_fun_ratio": 2.0,
+      "lbfgs_maxcor": 100,
+      "lbfgs_maxls": 50,
+      "lbfgs_gtol": 1e-08,
+      "lbfgs_ftol": 0.0,
+      "display_every": 100
+    },
+    "plots": false,
+    "init_from": null,
+    "save_better": false,
+    "stage1_steps": 5000,
+    "n_ob": 16,
+    "noise_level": 0.0,
+    "n_domain": 100,
+    "n_test": 100,
+    "fix_pressure": true,
+    "resample_period": 10,
+    "case1_n_ob": 10,
+    "case1_noise": 0.02,
+    "case1_n_domain": 1001,
+    "case1_n_boundary": 4
+  },
+  "git": {
+    "describe": "cb9883b-dirty",
+    "head": "cb9883b0b6c7cbedbab33c8934cc068b67e2bff1",
+    "branch": "feat/phase2-week1-fast-trainer"
+  },
+  "device": "CPU",
+  "cuda": null,
+  "torch": "2.6.0+cu124",
+  "deepxde": "1.15.1",
+  "python": "3.13.0",
+  "cuda_visible_devices": "-1"
+}

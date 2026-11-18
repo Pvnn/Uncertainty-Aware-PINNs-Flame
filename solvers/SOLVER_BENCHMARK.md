@@ -343,6 +343,33 @@ Command: `python solvers/benchmark.py run --case case3 --seeds 42 43 44 --config
   (u 1.74, T 1.39, H2O 1.81, CO2 1.89 %), and the network is within 0.02 to 1.4 % of that 501-point data. The unseen-point error equals the all-point error (the field error is smooth, not concentrated between grid points).
 * Fixed vs as built: the PDE residual is 4 to 5x lower (0.006 vs 0.03), the field error against the converged solution is lower (3.0 vs 4.7 %).
 
+## 5b-9. Tier 9: full-length baseline and v1 + Adam reruns with the pressure fixed (18 Nov 2026, code `d63fc53`, RTX 4050 Laptop, seed 42, run one after the other)
+
+Baseline: `python main_ctf_pre_inv.py --n_iter_s1 5000 --n_iter 50000 --seed 42 --ckpt_period 0 --results_root solvers/runs/tier9_baseline_fixedP` (pressure reset is the default since `d63fc53`). v1 + Adam: `benchmark.py run --case case3 --seeds 42 --configs v1_adam --n-iter 50000 --out-root solvers/runs/tier9_adam50k_fixedP`.
+
+| Run (seed 42, 50,000 steps) | Lambda error | E_a error | wall-clock | field L2RE (501 pts) |
+|---|---|---|---|---|
+| Phase 1 baseline, as built (RESULTS 9A) | 13.82 % | 1.42 % | 26,555 s (7.4 h) | 0.0 to 1.4 % |
+| **Phase 1 baseline, pressure fixed** | **0.089 %** | **0.678 %** | 27,974 s (7.8 h; Stage 2 27,923 s = 558.5 ms/step) | 0.02 to 1.24 % |
+| v1 + Adam, as built (Tier 2) | 13.76 % | 1.47 % | 7,888 s (2.2 h) | |
+| **v1 + Adam, pressure fixed** | **0.133 %** | **0.618 %** | 8,618 s (2.4 h) | 0.02 to 1.15 % |
+| v1 + hybrid, pressure fixed (Tier 8, 3 seeds) | 0.072 % (0.072 to 0.073) | 0.84 % (0.82 to 0.85) | about 1,190 s (20 min) | 0.02 to 1.4 % |
+
+* The pressure fix removes the Lambda error in the original code path as well as in ours (13.8 to 0.09 %), and lowers E_a error (1.42 to 0.68 %). Same steps, same seed.
+* The engine speed-up holds: 3.25x end to end (27,974 s to 8,618 s) at 0.62 vs 0.68 % E_a and 0.13 vs 0.09 % Lambda; the earlier 3.39x was measured with a baseline that ran 5 % faster, i.e. run-to-run spread of the baseline is of that order (single runs).
+* The hybrid is 23x faster than the baseline for 0.16 pp more E_a error and 0.02 pp less Lambda error (3 seeds against 1).
+
+**Generalisation** (`generalization.py`, CPU; baseline loaded with `--checkpoint model_last-50000.pt`, parameters from `parameters_history.csv`; JSON in each run folder):
+
+| Model | fresh-point PDE loss | train PDE loss | ratio | worst field vs 4,001-pt Cantera |
+|---|---|---|---|---|
+| Baseline, fixed | 0.0199 | 0.0083 | 2.4 | 2.88 % |
+| v1 + Adam, fixed | 0.0151 | 0.0065 | 2.3 | 2.79 % |
+| v1 + hybrid, fixed (3 seeds) | 0.0057 to 0.0072 | 0.0046 to 0.0053 | 1.2 to 1.4 | 2.99 % |
+
+All fixed models hold the physics off their training points (ratio 1.2 to 2.4, against 8,500 for the 50k L-BFGS run) and agree to within 0.3 pp on the worst unseen-field error, which is set by the 501-point data (5b-8). The Adam models redraw points every 10 steps, so their train loss is on a recent batch and their ratio is higher than the hybrid's frozen-point one.
+Caveats: one seed for the baseline and Adam runs; noise-free data.
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,

@@ -1,0 +1,74 @@
+{
+    "metadata": {
+        "run_name": "fast_pinn_case1_orig_adam",
+        "device": "CPU",
+        "cuda_capability": "N/A",
+        "total_gpu_vram_mb": 0.0,
+        "cuda_available": false,
+        "torch_version": "2.6.0+cu124",
+        "cpu_count_logical": 16,
+        "cpu_count_physical": 8
+    },
+    "timing": {
+        "total_wall_clock_sec": 405.83,
+        "compile_sec": 0.0,
+        "training_sec": 405.07,
+        "training_min": 6.75,
+        "ms_per_step": 13.502,
+        "steps_per_sec": 74.06,
+        "total_iterations": 30000,
+        "stages": {
+            "Stage 2 (Physics ODE + Data)": {
+                "iterations": 30000,
+                "start_time": 126918.7169888,
+                "end_time": 127323.7866979,
+                "duration_sec": 405.07,
+                "ms_per_step": 13.502,
+                "steps_per_sec": 74.06
+            }
+        },
+        "physics_breakdown": {}
+    },
+    "memory": {
+        "initial_gpu_vram_allocated_mb": 0.0,
+        "initial_gpu_vram_reserved_mb": 0.0,
+        "peak_gpu_vram_allocated_mb": 0.0,
+        "peak_gpu_vram_reserved_mb": 0.0,
+        "final_gpu_vram_allocated_mb": 0.0,
+        "initial_host_ram_mb": 491.84,
+        "peak_host_ram_mb": 629.84,
+        "host_ram_delta_mb": 138.0
+    },
+    "optimization": {
+        "initial_loss": 14.865083727867455,
+        "final_loss": 1.1316817538800253e-05,
+        "best_loss": 1.1316817538800253e-05,
+        "best_step": 30000,
+        "checkpoint_size_mb": 0.206
+    },
+    "parameters": {
+        "sL": {
+            "true": 0.3435396153512045,
+            "inferred": 0.3435655458469777,
+            "error_percent": 0.0075
+        },
+        "lambda": {
+            "true": 0.026,
+            "inferred": 0.02600589228425913,
+            "error_percent": 0.0227
+        },
+        "Ea": {
+            "true": 121417.2,
+            "inferred": 121416.61716439815,
+            "error_percent": 0.0005
+        }
+    },
+    "field_errors_l2re": {
+        "T": 0.0245,
+        "YF": 0.0451,
+        "u": 0.0275,
+        "rho": 0.5227,
+        "omega": 0.0513,
+        "p": 0.0437
+    }
+}

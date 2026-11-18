@@ -1,0 +1,74 @@
+{
+    "metadata": {
+        "run_name": "fast_pinn_case1_orig_adam",
+        "device": "CPU",
+        "cuda_capability": "N/A",
+        "total_gpu_vram_mb": 0.0,
+        "cuda_available": false,
+        "torch_version": "2.6.0+cu124",
+        "cpu_count_logical": 16,
+        "cpu_count_physical": 8
+    },
+    "timing": {
+        "total_wall_clock_sec": 398.05,
+        "compile_sec": 0.0,
+        "training_sec": 397.44,
+        "training_min": 6.62,
+        "ms_per_step": 13.248,
+        "steps_per_sec": 75.48,
+        "total_iterations": 30000,
+        "stages": {
+            "Stage 2 (Physics ODE + Data)": {
+                "iterations": 30000,
+                "start_time": 126515.8568641,
+                "end_time": 126913.2945997,
+                "duration_sec": 397.44,
+                "ms_per_step": 13.248,
+                "steps_per_sec": 75.48
+            }
+        },
+        "physics_breakdown": {}
+    },
+    "memory": {
+        "initial_gpu_vram_allocated_mb": 0.0,
+        "initial_gpu_vram_reserved_mb": 0.0,
+        "peak_gpu_vram_allocated_mb": 0.0,
+        "peak_gpu_vram_reserved_mb": 0.0,
+        "final_gpu_vram_allocated_mb": 0.0,
+        "initial_host_ram_mb": 491.1,
+        "peak_host_ram_mb": 615.92,
+        "host_ram_delta_mb": 124.82
+    },
+    "optimization": {
+        "initial_loss": 17.479301944953775,
+        "final_loss": 0.403911771274458,
+        "best_loss": 0.403911771274458,
+        "best_step": 30000,
+        "checkpoint_size_mb": 0.206
+    },
+    "parameters": {
+        "sL": {
+            "true": 0.3435396153512045,
+            "inferred": 0.36835790139165125,
+            "error_percent": 7.2243
+        },
+        "lambda": {
+            "true": 0.026,
+            "inferred": 0.02232377264241454,
+            "error_percent": 14.1393
+        },
+        "Ea": {
+            "true": 121417.2,
+            "inferred": 118452.15987880532,
+            "error_percent": 2.442
+        }
+    },
+    "field_errors_l2re": {
+        "T": 3.0012,
+        "YF": 5.5196,
+        "u": 8.6513,
+        "rho": 13.9282,
+        "omega": 30.0995,
+        "p": 16.2084
+    }
+}
