@@ -94,7 +94,232 @@ will take the ODE engine as a pluggable callable per case.
 
 ```powershell
 # standalone PowerShell, GPU free (the runner refuses to start while main_ctf_pre_inv.py / fast_pinn.py is running)
-python solvers/benchmark.py run    --case case3 --seeds 42 43 44 --out-root solvers/runs/tier8_fixedP`.
+python solvers/benchmark.py run    --case case3 --seeds 42 43 44 --out-root solvers/runs/bench1 --n-iter 50000 --lbfgs-maxiter 5000
+python solvers/benchmark.py report --root solvers/runs/bench1      # writes BENCHMARK_REPORT.md + error-curve PNG
+```
+Configurations: baseline (orig+adam), v1_adam (2.1 alone), v1_hybrid (2.1 + 2.2), run as separate processes with the
+order rotated per seed (thermal throttling must not favour one configuration). The report gives step latency with
+speedup and a pass/fail against 200 ms, L-BFGS cost per iteration in wall-clock and PDE calls, final accuracy, and the
+step / wall-clock / PDE calls needed to reach and *stay below* E_a (and Lambda) error levels of 10, 5 and 3 %, and it
+warns when runs were on CPU, from uncommitted code, or single-seed. Numbers for this document must come from that
+report run on the GPU after the baseline job finishes and after the code is committed.
+(A CPU demo of the pipeline exists only to test the plumbing; its numbers are not results.)
+
+## 5b-1. Tier-1 GPU probe (17 Nov 2026, code `4a2c308`, RTX 4050 Laptop, 2 seeds, 500-step runs) - PROBE, not final results
+
+Folder `solvers/runs/tier1/` (report: `BENCHMARK_REPORT.md`). Runs were short (500 Adam steps; hybrid = 500 Adam + 500 L-BFGS
+iterations) and the Stage 1 warmup was cut to 500 steps, so accuracy numbers here only show direction.
+
+| Finding | Measured |
+| :--- | :--- |
+| Engine equivalence on the GPU | `test_vectorized_ad`: 6 of 6 pass. Baseline and v1+Adam trajectories are identical at every logged step (loss, Lambda, E_a) |
+| Step latency, baseline (orig) | **703.7 ms** (694.5 to 712.8) |
+| Step latency, v1 (Module 2.1) | **186.2 ms** (186.1 to 186.3), **3.78x faster, under the 200 ms target (margin 7%)** |
+| L-BFGS cost | 233 ms/iteration, 1.11 PDE calls/iteration (about 1.25x an Adam step; line search almost always accepts the first trial) |
+| Hybrid loss after 500 + 500 steps | 0.067 (seed 42) and 0.083 (seed 43); the Adam-only 50k baseline had reached 0.054 only at step 50,000 |
+| **Hybrid generalisation (problem)** | loss on 100 fresh points: **1.07** (seed 42) and **2025** (seed 43) against train loss 0.067 / 0.083: L-BFGS on frozen points overfits them |
+| Hybrid parameter accuracy | seed 42: E_a +20.4% to -2.3%, Lambda 13.7%. seed 43: E_a +21.2% to **+29.3%** (wrong direction), Lambda 12.8% |
+
+Caveats: (1) the baseline latency here (704 ms) matches the first 1,000 steps of the 50k run (about 0.71 s/step) but the
+50k run averaged 531 ms/step, so step cost changes during a run for a reason not yet found; the 3.78x ratio holds for the
+first 500 steps and has not been checked in steady state. (2) 186 ms includes DeepXDE's periodic test evaluations, as in
+the baseline. (3) Two seeds, 500 steps: indicative only. (4) The "cost to reach" tables in the report say "not reached" for
+almost everything because the runs are too short; ignore them for this probe.
+
+## 5b-2. Steady-state latency and collocation-point sweep (17 Nov 2026, code `4a2c308` + `--n-domain`, RTX 4050 Laptop) - PROBE
+
+Folders `solvers/runs/tier1b_steady/` and `solvers/runs/tier1b_sweep/`.
+
+**Steady-state latency** (3,000 Adam steps, seed 42, baseline run first): baseline **689.5 ms/step**, v1 **167.2 ms/step**,
+**4.12x**, under the 200 ms target. Both runs end at identical loss (0.67192), Lambda error 11.07 % and E_a error 8.03 %,
+so the engine change does not alter the trajectory. The 3.78x of the 500-step probe was not a short-run artefact.
+(The 531 ms/step average of the 50k baseline run is still unexplained.)
+
+**v1 latency versus collocation points** (Adam, 500 steps): 100 pts 183, 500 pts 188, 1,000 pts 187, 2,000 pts 191 ms/step.
+Cost is flat, so more points are free at this size.
+
+**Hybrid (500 Adam + 500 L-BFGS) with more points** (loss on fresh points = DeepXDE test loss on a new sample):
+
+| Points | Seed | Train loss | Fresh-point loss | E_a error | Lambda error |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 100 (5b-1) | 42 | 0.067 | 1.07 | 2.3 % | 13.7 % |
+| 100 (5b-1) | 43 | 0.083 | 2025 | 29 % (wrong direction) | 12.8 % |
+| 1,000 | 42 | 0.067 | 0.073 | 1.70 % | 14.1 % |
+| 1,000 | 43 | 0.082 | 0.103 | 1.40 % | 13.9 % |
+| 2,000 | 42 | 0.074 | 0.068 | 1.81 % | 14.2 % |
+| 2,000 | 43 | 0.079 | 0.086 | 1.59 % | 14.0 % |
+
+Reading: the L-BFGS overfitting on frozen points was caused by too few points; with 1,000 points fresh-point loss is within
+about 1.3x of train loss and both seeds reach E_a error 1.4 to 1.8 % after 1,000 steps (the 50k Adam baseline reached 1.42 %
+at 50,000). Lambda stays near 14 % for every optimiser (cause: see section 5b-7). Caveat: 2 seeds, short runs; 1,000 vs 2,000 points not
+distinguishable. Tier 2 uses 1,000 points for the hybrid.
+
+## 5b-3. Tier 2: full-length runs (17 Nov 2026, clean code `5db63ae`, RTX 4050 Laptop, seed 42 for Adam, seeds 42/43/44 for hybrid)
+
+Folders `solvers/runs/tier2_adam50k/` and `solvers/runs/tier2_hybrid/`. Reference: Phase 1 baseline, 50,000 steps, 26,555 s,
+E_a 1.42 %, Lambda 13.82 % (`counterflow_prem/RESULTS.md` section 9A; main script, not the same process as these runs).
+
+| Run | Wall-clock | Median ms/step | E_a error (final) | Lambda error (final) | Time to E_a <= 3 % (stays) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Baseline, orig + Adam, 50k (reference) | 26,555 s (7.4 h) | 531 avg | 1.42 % | 13.82 % | about 10,900 steps to <= 1.55 % |
+| v1 + Adam, 50k, 100 pts (Module 2.1) | **7,828 s (2.2 h)** | **156.6** | 1.47 % | 13.76 % | step 6,400 / 1,232 s |
+| v1 + hybrid, 1,000 pts (2.1 + 2.2), 3 seeds | **about 1,290 s (21 min)** | 188 (Adam phase) | **1.70 %** (1.69 to 1.72) | 14.05 % (14.00 to 14.11) | step 600 to 700 / 127 to 137 s |
+
+* **Module 2.1:** 3.39x less wall-clock for the 50k run, same accuracy (E_a 1.47 % vs 1.42 %, Lambda 13.76 % vs 13.82 %).
+  Median 156.6 ms/step is under the 200 ms target. The v1 run took 2.2 h against 7.4 h.
+* **Module 2.2:** reaches E_a about 1.7 %, Lambda about 14 % in about 21 min, 6x faster than v1+Adam and about 20x faster than the
+  baseline, at a cost of about 0.25 percentage points of E_a against v1+Adam (1.47 %) and about 0.1 to 0.2 points on the field errors; E_a is within 3 % after about 130 s. The three seeds agree to 0.03 percentage points.
+* **Caveat 1:** the hybrid ends at E_a 1.7 %, slightly above the paper's 1.55 %. Its error reached a minimum of 0.38 to 0.41 % during
+  L-BFGS and then drifted up, so the final iterate is not the best one. A checkpoint-selection or early-stop rule (on a
+  validation residual, not on the true value) is worth testing.
+* **Caveat 2:** Adam used 1 seed; Lambda about 14 % does not change with the optimiser or the engine (cause: see section 5b-7).
+* **Caveat 3:** the 3.39x end-to-end ratio compares a seeded fast_pinn run with the earlier main-script run; the controlled
+  same-session latency ratio is 4.12x (section 5b-2).
+
+## 5b-4. Tier 3: long hybrid run (50,000 L-BFGS iterations) and stopping-rule replay (17 Nov 2026, code `8ab0f0c`, seed 42)
+
+Folder `solvers/runs/tier3_longhybrid/`. v1 engine, 1,000 points, 500 Adam steps then 50,000 L-BFGS iterations (207 ms/iteration, 10,533 s in total).
+
+| Run | E_a error | Lambda error | Train loss | Loss on fresh points |
+| :--- | :--- | :--- | :--- | :--- |
+| v1 + Adam 50k (100 pts) | 1.47 % | 13.76 % | n/a | n/a |
+| Hybrid, 5,000 L-BFGS its (3 seeds) | 1.69 to 1.72 % | 14.0 to 14.1 % | about 0.07 to 0.08 | about 0.07 to 0.10 |
+| Hybrid, 50,000 L-BFGS its (seed 42) | **0.06 %** (last 50 logs: 0.00 to 0.19 %) | 13.69 % | 0.0089 | **76.5** |
+
+Trajectory of E_a error in the long run: 1.7 % (its 2,000 to 10,000), slow rise to about 2.0 % (24,000), then a fall between
+28,000 and 30,000 to 0.16 %, then 0.2 to 0.7 % until the end. Lambda falls from 14.1 % to about 13.7 % at the same time. The
+trend visible at 5,000 or 20,000 iterations does not predict the end state.
+
+**Field errors (L2 relative, %)** u / T / Y_H2O / rho: Adam 50k 2.17 / 2.15 / 2.45 / 0.95; hybrid 5k (3 seeds) 2.32 to 2.38 / 2.23
+to 2.25 / 2.56 to 2.57 / 1.11 to 1.14; hybrid 50k **1.56 / 1.44 / 1.80 / 1.25**. The long run has lower field errors for most
+variables (rho slightly higher). The fresh-point loss of 76.5 is a residual on new points, not a field error: it says the PDE
+residual is large somewhere between the frozen points, even though the fields match the reference. Where is not yet known.
+
+**Stopping-rule replay** (offline, on saved `parameters_history.csv` and `losses_history.csv`; a fresh-point-loss rule could not be
+replayed because that quantity was not logged over time). Parameter-plateau rule (relative range of E_a and Lambda over a window
+of 20 to 40 logs below 0.1 to 0.3 %): stops at step 2,050 to 3,200 with E_a 1.69 to 1.76 % on all four runs. Train-loss plateau
+rule (drop below 5 % over 20 logs): step 3,450 to 4,500, E_a 1.70 to 1.72 %. These rules cut the 5k runs by about 40 %, but they
+stop on the plateau at 1.7 %, so they miss both the transient 0.38 % dip and the late 0.06 % of the long run. Neither signal
+can detect the late improvement.
+
+**Decision (17 Nov 2026): adopt the short hybrid** (v1 engine, 1,000 collocation points, 500 Adam steps, L-BFGS capped at 5,000
+iterations, about 21 min). Reasons, in order: (1) cost: the 50k L-BFGS run took 2.9 h, slower than v1 + Adam (2.2 h), so it fails
+the purpose of Module 2.2; (2) trust: at 50k the PDE residual on fresh points is about 8,500 times the train loss (76.5 vs 0.0089),
+so the physics holds only on the frozen points while the fields still match the reference, whereas the 5k runs have fresh-point
+loss within 1.3x of train loss on 3 seeds; (3) repeatability: the 5k result agrees across 3 seeds to 0.03 percentage points, the
+50k result is one seed with a non-monotone trajectory no stopping rule could predict. The 50k runs for seeds 43 and 44 are not
+needed. The 0.06 % E_a of the long run is a single-seed observation, not a headline; it is reported as a negative result that
+motivates refreshed or adaptive collocation points (Module 2.3). Week 2: log the fresh-point loss during L-BFGS.
+
+## 5b-5. Tier 4: Case 1 end to end on the GPU (17 Nov 2026, clean code `48f5a63`, RTX 4050 Laptop, seeds 42, 43, 44)
+
+Folder `solvers/runs/tier4_case1/`. Case 1 (simplified freely-propagating flame; infers sL, lambda, E_a), original engine (its residual has two
+derivative calls), 1,001 points, 2 % noise, 10 observations. Baseline = Adam 30,000 steps (Phase 1 setting); hybrid = 500 Adam steps +
+L-BFGS up to 5,000 iterations. This closes the Task Assignment 2 criterion that `fast_pinn.py` runs end to end on Case 1 as well as Case 3.
+
+| Run | Wall-clock (s) | sL error (%) | lambda error (%) | E_a error (%) | L-BFGS iterations |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Adam 30k, seed 42 / 43 / 44 | 464 / 413 / 384 | 2.24 / 0.53 / 0.39 | 0.64 / 0.83 / 6.28 | 0.71 / 0.42 / 0.91 | n/a |
+| Hybrid, seed 42 / 43 / 44 | 282 / 149 / 232 | 2.24 / 0.53 / 0.11 | 0.65 / 0.82 / 5.18 | 0.71 / 0.42 / 0.84 | 5000 / 2750 / 5000 |
+
+* Adam step cost is 13.7 ms (Case 1 is small and launch-bound, so the 4x engine gain does not apply). The hybrid is about 1.9x faster
+  on average (mean 221 s against 420 s), 1.4 to 2.6x per seed, for identical accuracy to within the seed spread.
+* The error of each seed is almost the same for both optimisers (for example sL 2.24 % on seed 42 for both), so the remaining error is
+  set by the seed (the observation noise draw and initialisation), not by the optimiser. Not yet verified by varying the noise seed alone.
+* For Case 1 the loss on test points equals the train loss because there is no resampling and the test set is the training set, so
+  the fresh-point overfitting check of Case 3 cannot be repeated here without a separate set of points.
+* L-BFGS stopped early (2,750 iterations) on seed 43 by its gradient tolerance; the other two used the 5,000-iteration cap.
+* Cost of one Case 1 run (hybrid, 149 to 282 s) is the number to use when budgeting the Module 3 ensembles.
+
+## 5b-6. Tier 5: warm-started ensemble members, Case 1 (17 Nov 2026, clean code `f200969`, RTX 4050 Laptop)
+
+Folder `solvers/runs/tier5_warmstart/`. Anchor: the Case 1 hybrid run of seed 42 (`tier4_case1`). Nine members (seeds 43 to 51); each seed draws its
+own observation noise and collocation points. Warm start = `fast_pinn.py --init-from <anchor final-*.pt>`: loads network weights and inferred
+parameters, skips Stage 1 (Case 3) and starts a fresh optimizer. Scratch reference = the full hybrid (500 Adam + L-BFGS up to 5,000) for the same seeds
+(43 and 44 from `tier4_case1`).
+
+| Member recipe | Mean wall-clock per member | Mean error: sL / lambda / E_a (%) | Cost vs scratch |
+| :--- | :--- | :--- | :--- |
+| Scratch hybrid | 189 s (132 to 232) | 0.76 / 6.57 / 0.86 | 1x |
+| Warm A: 200 Adam + L-BFGS up to 1,000, lr 3e-4 | 42 s (17 to 48) | 0.70 / 6.01 / 0.82 | 4.5x cheaper |
+| Warm B: 2,000 Adam, lr 3e-4 | **29 s (28 to 31)** | 0.71 / 5.97 / 0.81 | **6.5x cheaper** |
+
+* Per seed, all three recipes give almost the same error (for example seed 44: sL 0.11 %, lambda 5.2 %, E_a 0.84 % for each), so a warm-started member is as accurate as a
+  scratch one on its own data; the error is set by the noise draw, not by the recipe. Warm B is the cheapest and equal in accuracy; use it as the default member recipe.
+* Ensemble view (9 members, one dataset per member, errors against the known truth): the spread of the member estimates, as a fraction of the true
+  value, is sL 0.97 %, lambda 7.3 %, E_a 0.90 % for the warm ensembles (scratch: 1.09 / 7.8 / 0.93 %), and the 5th to 95th percentile range of the
+  members contains the truth for all three parameters. This is one set of members, not a coverage estimate; coverage needs repeated experiments (Module 4).
+* Cost of a 10-member ensemble: anchor (one scratch hybrid, about 190 s) + 9 x 29 s = about 7.5 min, against about 32 min for 10 scratch members. Fig 4 of the deck
+  (relative cost bars, currently "illustrative") can now use measured values.
+* Caveat: all members start from one anchor, so their errors are not independent of it; the anchor's seed (42) is not in the ensemble. Lambda has a large, noise-driven
+  spread (0.2 % to 13 %).
+* Case 3 warm start is implemented (same flag) but not benchmarked here.
+
+## 5b-7. Is the Lambda error (about 14 %) a property of the Cantera reference grid? (18 Nov 2026) - NO
+
+Script `solvers/lambda_floor.py` (CPU, about 30 s), output `solvers/runs/lambda_floor/lambda_floor.json`. It re-solves the Phase 1 reference
+(Cantera 3.2.0, mechanism 1S_CH4_MP1, phi 0.8, 1 atm, domain 0.02 m, uniform grid, refinement off) on finer grids. The 501-point run reproduces the stored
+Lambda to the last digit.
+
+| Grid points | 251 | 501 (Phase 1 reference) | 1,001 | 2,001 | 4,001 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Lambda (Pa/m^2) | -13,748 | **-13,646** | -13,603 | -13,583 | -13,575 |
+| T_max (K) | 1998.2 | 2007.4 | 2012.7 | 2015.6 | 2017.1 |
+
+* The reference Lambda converges (differences of 0.75 %, 0.52 %, 0.21 %, 0.06 % from the 4,001-point value, roughly first order) to about **-13,575**. Refining the grid
+  moves the target by under 1 %, so the PINN's 14 % Lambda error (inferred about -15,500) is **not explained by the grid of the reference Lambda**.
+* Cantera's own automatic refinement did not give a usable flame (31 points, T_max = 300 K); it was not used.
+* Gas1D's properties match Cantera to about 1e-12 (`validate_gas1d_output.txt`), so the property models are not the cause either.
+* The base paper attributes the error to the discretisation error of Cantera's finite differences. This study tests only the discretisation of the Lambda value itself.
+  A second route is not excluded: the data (T, u, V, species at the observed points) also carry grid error (T_max differs by 10 K between 501 and 4,001 points) and Lambda may be
+  sensitive to it. Open tests: (1) rerun the inverse problem with observations taken from the 4,001-point solution and measure Lambda against -13,575; (2) check whether
+  the Lambda minimum of the PINN loss is sharp or flat (identifiability).
+* **Test (1) done (18 Nov, clean code `a60974b`, `solvers/finegrid_reference.py`, runs in `solvers/runs/tier6_finegrid/`):** same hybrid recipe as Tier 2 (v1, 1,000 points, 500 Adam + 5,000 L-BFGS), observations and
+  reference taken from the 4,001-point solution (the hook reproduces the 501-point data exactly when given 501; the 4,001-point observations differ by up to 4.3 % in T and 5.6 % in u).
+
+  | Data | Seed | Lambda reference | Lambda inferred | Lambda error | E_a error |
+  | :--- | :--- | :--- | :--- | :--- | :--- |
+  | 501 points (Tier 2) | 42 / 43 | -13,646 | -15,572 / -15,563 | 14.11 / 14.05 % | 1.72 / 1.70 % |
+  | 4,001 points | 42 / 43 | -13,575 | -15,478 / -15,472 | **14.01 / 13.97 %** | **1.13 / 1.07 %** |
+
+  The inferred Lambda moves by 0.6 % (-15,570 to -15,475) and the error stays at 14 %: the grid error of the **data** does not explain it either. E_a does improve (1.7 to 1.1 %), so data
+  accuracy matters for E_a but not for Lambda. Remaining explanations: Lambda is poorly identifiable from these observations, or the PINN's equations differ from Cantera's discretised system in a way
+  that biases Lambda (property models are excluded: Gas1D matches Cantera to 1e-12). Next test: scan the loss against Lambda with the network fixed (sharp or flat minimum).
+* **Test (2) done (18 Nov, clean code `9aec769`, `solvers/lambda_profile.py`, `solvers/runs/lambda_profile/`):** profile of the loss against Lambda. For each fixed Lambda the network and E_a were refitted from the same trained
+  start (200 Adam steps + 1,000 L-BFGS iterations, 1,000 frozen collocation points, identical for all Lambda; seed-42 Tier 2 network, 501-point data).
+
+  | Lambda fixed | -12,000 | -13,646 (Cantera) | -14,600 | **-15,560** | -16,500 | -18,000 |
+  | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+  | Train loss | 1.141 | 0.358 | 0.119 | **0.039** | 0.115 | 0.549 |
+  | Loss on fresh points | 1.204 | 0.377 | 0.126 | 0.040 | 0.117 | 0.569 |
+
+  The profile has a sharp, nearly symmetric minimum at about **-15,560** (parabola through the three lowest points: about -15,560, 14.0 % from the Cantera value); at the Cantera Lambda the loss is **9x higher**. The fresh-point loss
+  follows the train loss, so this is not an overfitting artefact. **So Lambda is well identified, not weakly identified: the loss itself prefers about -15,560.** Combined with tests (1) and the grid study, the offset is not
+  the reference grid, not the data grid, not the optimiser, and not weak sensitivity. What remains is a model-form difference: the PINN's equations (as implemented in `case_ctf_pre.py`, with Gas1D properties that match Cantera
+  to 1e-12) are not consistent with the Cantera solution at its own Lambda. A single seed and one start; the refit budget is short, so absolute loss values are only comparable within the table.
+  Next test: evaluate the PINN residual on the Cantera reference fields themselves (a network fitted to all reference points, Lambda scanned) to find which equation term disagrees (momentum/Lambda coupling, boundary values, transport form).
+* **Cause found (18 Nov): the PINN runs at 1.14 atm against a 1 atm reference.** `solvers/residual_on_reference.py` evaluates the PINN's own residual (`Case.ode`) on the Cantera reference, using a cubic spline of
+  the 4,001-point solution as a differentiable stand-in for the network (no training). Lambda enters only the radial-momentum residual, linearly, so the Lambda that zeroes it at each point ("implied Lambda") is exact.
+
+  | Gas pressure used by Gas1D | Implied Lambda (mean, std over x) | Preheat zone | Momentum residual (mean square) | Energy residual | Species residuals |
+  | :--- | :--- | :--- | :--- | :--- | :--- |
+  | 115,735 Pa (state after `Case.__init__`, as in every run so far) | **-15,504** (223) | -15,505.85, std 0.003 | 0.472 | 2.23 | 1.1 to 2.1 |
+  | 101,325 Pa (reset after building the Case) | **-13,577** (13) | -13,575.3, std 0.000 | 2.3e-5 | 4.9e-3 | 0.003 to 0.005 |
+
+  (Residuals at the Cantera Lambda -13,575 and the true E_a 8.368e7; Cantera's own L is -13,575.25.) Cause: `Case.__init__` calls `args.gas.X = "N2:1"` and then `set_equivalence_ratio(...)`; Cantera keeps the density
+  fixed when the composition is set, so the pressure of the shared gas drifts from 101,325 to 115,734.9 Pa. `Gas1D` reads `gas.P` on every call (density, diffusion coefficients, reaction rates), so
+  the equations are evaluated at 1.142 atm while the reference, boundary velocities and observations are at 1 atm. Gas1D's density is exactly 1.14221 x Cantera's at every point (viscosity and conductivity agree
+  to every digit), and the momentum equation is linear in density, so implied Lambda = 1.142 x -13,575 = -15,505. The offset in every earlier Case 3 run (14 %, all optimisers, seeds, engines and data grids) follows.
+  The same code path is used by `counterflow_prem/src/main_ctf_pre_inv.py`, so the Phase 1 baseline has it too. Whether the upstream FlamePINN-1D repository has it has not been checked.
+  Fix: `fast_pinn.py` resets the gas to 1 atm after the Case is built (first an opt-in `--fix-pressure`, **default since Tier 8**; `--legacy-pressure` reproduces the old runs; same flag in `main_ctf_pre_inv.py` and the benchmark runner). Test: `test_fix_pressure_resets_gas_to_one_atm`.
+  Tier 8 (`solvers/runs/tier8_fixedP/`, 3 seeds, Tier 2 recipe) reruns Case 3 with the fix; results are in the next section when finished.
+* Consequence for the write-up: do not describe 14 % as a "reference discretisation floor" or as weak identifiability. What is established is that it is the same for Adam, hybrid,
+  every seed and both engines (so not an optimisation artefact) and that the reference Lambda itself is grid-converged to under 1 %.
+
+## 5b-8. Tier 8: Case 3 hybrid with the pressure fixed (18 Nov 2026, code `28dc5d0`, RTX 4050 Laptop, seeds 42/43/44)
+
+Same recipe as Tier 2 (v1 engine, Adam 500 then L-BFGS 5,000 iterations, 1,000 collocation points); the only change is the pressure reset (first the opt-in `--fix-pressure`; since 18 Nov it is the default, and `--legacy-pressure` restores the old behaviour).
+Command: `python solvers/benchmark.py run --case case3 --seeds 42 43 44 --configs v1_hybrid --n-domain 1000 --adam-steps 500 --lbfgs-maxiter 5000 --iter-per-step 50 --out-root solvers/runs/tier8_fixedP`.
 
 | | Lambda error | E_a error | wall-clock |
 |---|---|---|---|
