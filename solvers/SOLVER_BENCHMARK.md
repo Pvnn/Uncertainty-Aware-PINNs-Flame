@@ -274,7 +274,18 @@ Lambda to the last digit.
   A second route is not excluded: the data (T, u, V, species at the observed points) also carry grid error (T_max differs by 10 K between 501 and 4,001 points) and Lambda may be
   sensitive to it. Open tests: (1) rerun the inverse problem with observations taken from the 4,001-point solution and measure Lambda against -13,575; (2) check whether
   the Lambda minimum of the PINN loss is sharp or flat (identifiability).
-* Consequence for the write-up: do not describe 14 % as a "reference discretisation floor" until test (1) is done. What is established is that it is the same for Adam, hybrid,
+* **Test (1) done (18 Nov, clean code `a60974b`, `solvers/finegrid_reference.py`, runs in `solvers/runs/tier6_finegrid/`):** same hybrid recipe as Tier 2 (v1, 1,000 points, 500 Adam + 5,000 L-BFGS), observations and
+  reference taken from the 4,001-point solution (the hook reproduces the 501-point data exactly when given 501; the 4,001-point observations differ by up to 4.3 % in T and 5.6 % in u).
+
+  | Data | Seed | Lambda reference | Lambda inferred | Lambda error | E_a error |
+  | :--- | :--- | :--- | :--- | :--- | :--- |
+  | 501 points (Tier 2) | 42 / 43 | -13,646 | -15,572 / -15,563 | 14.11 / 14.05 % | 1.72 / 1.70 % |
+  | 4,001 points | 42 / 43 | -13,575 | -15,478 / -15,472 | **14.01 / 13.97 %** | **1.13 / 1.07 %** |
+
+  The inferred Lambda moves by 0.6 % (-15,570 to -15,475) and the error stays at 14 %: the grid error of the **data** does not explain it either. E_a does improve (1.7 to 1.1 %), so data
+  accuracy matters for E_a but not for Lambda. Remaining explanations: Lambda is poorly identifiable from these observations, or the PINN's equations differ from Cantera's discretised system in a way
+  that biases Lambda (property models are excluded: Gas1D matches Cantera to 1e-12). Next test: scan the loss against Lambda with the network fixed (sharp or flat minimum).
+* Consequence for the write-up: do not describe 14 % as a "reference discretisation floor". What is established is that it is the same for Adam, hybrid,
   every seed and both engines (so not an optimisation artefact) and that the reference Lambda itself is grid-converged to under 1 %.
 
 ## 5c. Interface requests and open items for teammates
