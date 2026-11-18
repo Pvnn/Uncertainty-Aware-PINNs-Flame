@@ -332,7 +332,7 @@ The deck predates the Phase 1 profiling and does not contain this work.
 | New slide after slide 21 (results) | not present | **Add "Module 2 results"**: op count 70,929 to 19,436 (3.65x); 689.5 to 167.2 ms/step (4.12x, target 200 ms); 50k run 7.4 h to 2.2 h (3.39x) at E_a 1.42 to 1.47 %, Lambda 13.82 to 13.76 %; hybrid Adam + L-BFGS about 21 min at E_a 1.70 %, Lambda 14.05 % (3 seeds within 0.03 pp). Source: `solvers/SOLVER_BENCHMARK.md` 5b-2 to 5b-4 |
 | New slide (finding) | not present | **Add the L-BFGS finding**: 100 frozen points overfit (fresh-point loss up to 2,025); 1,000 points fix it; 50k L-BFGS reaches E_a 0.06 % but fresh-point residual is 8,500x train loss, so rejected. Motivates Module 2.3 (adaptive points) |
 | Slide 21 (Fig 3), L-BFGS stage | L-BFGS in the pipeline | Note: collocation points frozen during L-BFGS; budget capped at 5,000 iterations; 1,000 points |
-| Results / limitations slides | Lambda error about 14 % shown as a method error | Add: Lambda about 14 % is the Cantera discretisation floor, unchanged by the optimiser or engine |
+| Results / limitations slides | Lambda error about 14 % shown as a method error | Add: Lambda about 14 % is unchanged by the optimiser or engine; it is NOT explained by the reference grid (see SOLVER_BENCHMARK 5b-7). Original wording, to be replaced: Lambda about 14 % is the Cantera discretisation floor, unchanged by the optimiser or engine |
 
 Also tell the project guides (Prof. Nimisha Abraham, Prof. Neethu Mathew) that the M2 scope was extended based on the
 profiling result, and why. The deck was read as extracted text; the red/black "from base paper vs added" colour coding

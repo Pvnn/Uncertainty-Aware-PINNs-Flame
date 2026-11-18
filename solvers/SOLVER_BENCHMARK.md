@@ -151,7 +151,7 @@ Cost is flat, so more points are free at this size.
 
 Reading: the L-BFGS overfitting on frozen points was caused by too few points; with 1,000 points fresh-point loss is within
 about 1.3x of train loss and both seeds reach E_a error 1.4 to 1.8 % after 1,000 steps (the 50k Adam baseline reached 1.42 %
-at 50,000). Lambda stays near 14 % (the discretisation floor). Caveat: 2 seeds, short runs; 1,000 vs 2,000 points not
+at 50,000). Lambda stays near 14 % for every optimiser (cause: see section 5b-7). Caveat: 2 seeds, short runs; 1,000 vs 2,000 points not
 distinguishable. Tier 2 uses 1,000 points for the hybrid.
 
 ## 5b-3. Tier 2: full-length runs (17 Nov 2026, clean code `5db63ae`, RTX 4050 Laptop, seed 42 for Adam, seeds 42/43/44 for hybrid)
@@ -172,7 +172,7 @@ E_a 1.42 %, Lambda 13.82 % (`counterflow_prem/RESULTS.md` section 9A; main scrip
 * **Caveat 1:** the hybrid ends at E_a 1.7 %, slightly above the paper's 1.55 %. Its error reached a minimum of 0.38 to 0.41 % during
   L-BFGS and then drifted up, so the final iterate is not the best one. A checkpoint-selection or early-stop rule (on a
   validation residual, not on the true value) is worth testing.
-* **Caveat 2:** Adam used 1 seed; Lambda about 14 % is the discretisation floor and does not change with the optimiser.
+* **Caveat 2:** Adam used 1 seed; Lambda about 14 % does not change with the optimiser or the engine (cause: see section 5b-7).
 * **Caveat 3:** the 3.39x end-to-end ratio compares a seeded fast_pinn run with the earlier main-script run; the controlled
   same-session latency ratio is 4.12x (section 5b-2).
 
@@ -254,6 +254,28 @@ parameters, skips Stage 1 (Case 3) and starts a fresh optimizer. Scratch referen
 * Caveat: all members start from one anchor, so their errors are not independent of it; the anchor's seed (42) is not in the ensemble. Lambda has a large, noise-driven
   spread (0.2 % to 13 %).
 * Case 3 warm start is implemented (same flag) but not benchmarked here.
+
+## 5b-7. Is the Lambda error (about 14 %) a property of the Cantera reference grid? (18 Nov 2026) - NO
+
+Script `solvers/lambda_floor.py` (CPU, about 30 s), output `solvers/runs/lambda_floor/lambda_floor.json`. It re-solves the Phase 1 reference
+(Cantera 3.2.0, mechanism 1S_CH4_MP1, phi 0.8, 1 atm, domain 0.02 m, uniform grid, refinement off) on finer grids. The 501-point run reproduces the stored
+Lambda to the last digit.
+
+| Grid points | 251 | 501 (Phase 1 reference) | 1,001 | 2,001 | 4,001 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Lambda (Pa/m^2) | -13,748 | **-13,646** | -13,603 | -13,583 | -13,575 |
+| T_max (K) | 1998.2 | 2007.4 | 2012.7 | 2015.6 | 2017.1 |
+
+* The reference Lambda converges (differences of 0.75 %, 0.52 %, 0.21 %, 0.06 % from the 4,001-point value, roughly first order) to about **-13,575**. Refining the grid
+  moves the target by under 1 %, so the PINN's 14 % Lambda error (inferred about -15,500) is **not explained by the grid of the reference Lambda**.
+* Cantera's own automatic refinement did not give a usable flame (31 points, T_max = 300 K); it was not used.
+* Gas1D's properties match Cantera to about 1e-12 (`validate_gas1d_output.txt`), so the property models are not the cause either.
+* The base paper attributes the error to the discretisation error of Cantera's finite differences. This study tests only the discretisation of the Lambda value itself.
+  A second route is not excluded: the data (T, u, V, species at the observed points) also carry grid error (T_max differs by 10 K between 501 and 4,001 points) and Lambda may be
+  sensitive to it. Open tests: (1) rerun the inverse problem with observations taken from the 4,001-point solution and measure Lambda against -13,575; (2) check whether
+  the Lambda minimum of the PINN loss is sharp or flat (identifiability).
+* Consequence for the write-up: do not describe 14 % as a "reference discretisation floor" until test (1) is done. What is established is that it is the same for Adam, hybrid,
+  every seed and both engines (so not an optimisation artefact) and that the reference Lambda itself is grid-converged to under 1 %.
 
 ## 5c. Interface requests and open items for teammates
 

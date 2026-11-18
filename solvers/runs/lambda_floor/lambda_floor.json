@@ -1,0 +1,66 @@
+{
+  "stored_Lambda_Phase1": -13646.100527594539,
+  "cantera": "3.2.0",
+  "runs": [
+    {
+      "n_points": 251,
+      "Lambda": -13748.414153554393,
+      "T_max": 1998.2498529358547,
+      "x_at_Tmax": 0.00808,
+      "u_max": 1.713942265066893,
+      "V_max": 228.42674183212068,
+      "mode": "uniform, no refinement",
+      "solve_s": 0.4
+    },
+    {
+      "n_points": 501,
+      "Lambda": -13646.100527594539,
+      "T_max": 2007.3918846995678,
+      "x_at_Tmax": 0.00808,
+      "u_max": 1.691123137323786,
+      "V_max": 227.80202075816976,
+      "mode": "uniform, no refinement",
+      "solve_s": 1.4
+    },
+    {
+      "n_points": 1001,
+      "Lambda": -13603.257516856369,
+      "T_max": 2012.7176322274447,
+      "x_at_Tmax": 0.00808,
+      "u_max": 1.682558324135196,
+      "V_max": 227.6297454847136,
+      "mode": "uniform, no refinement",
+      "solve_s": 2.3
+    },
+    {
+      "n_points": 2001,
+      "Lambda": -13583.46718918859,
+      "T_max": 2015.5978675203676,
+      "x_at_Tmax": 0.00808,
+      "u_max": 1.678924677940094,
+      "V_max": 227.57955962724003,
+      "mode": "uniform, no refinement",
+      "solve_s": 7.4
+    },
+    {
+      "n_points": 4001,
+      "Lambda": -13575.25319591044,
+      "T_max": 2017.1249196901783,
+      "x_at_Tmax": 0.00808,
+      "u_max": 1.6776829136009281,
+      "V_max": 227.5806519028627,
+      "mode": "uniform, no refinement",
+      "solve_s": 13.3
+    },
+    {
+      "n_points": 31,
+      "Lambda": -8821.882694117792,
+      "T_max": 300.0000035995121,
+      "x_at_Tmax": 0.009500000000000001,
+      "u_max": 0.8836640793581906,
+      "V_max": 85.97235635015025,
+      "mode": "auto refinement",
+      "solve_s": 0.0
+    }
+  ]
+}
