@@ -57,6 +57,8 @@ def main(args):
         output_dir += f"_bdr{n_bdr}"
     if args.oc_type == "soft":
         output_dir += f"_ob{case.n_ob}-N{efmt(args.noise_level)}"
+    if args.data_file:
+        output_dir += "_data-" + os.path.splitext(os.path.basename(args.data_file))[0]
 
     scale_T = args.scales["T"]
     scale_x, shift_x = args.scales["x"], args.shifts["x"]
@@ -172,6 +174,8 @@ if __name__ == "__main__":
     parser.add_argument("--n_iter", type=int, default=30000, help="number of training iterations")
     parser.add_argument("--i_run", type=int, default=1, help="index of the current run")
     parser.add_argument("--seed", type=int, default=42, help="random seed (utils/seed.py)")
+    parser.add_argument("--data_file", type=str, default=None,
+                        help="observations from a data/noisy/*.npz file instead of built-in noise")
 
     # ----------------------------------------------------------------------
     # set arguments
@@ -201,6 +205,11 @@ if __name__ == "__main__":
     args.noise_level = 0.02
 
     args.observe_u = True
+
+    if args.data_file:  # n_ob and noise level come from the dataset file
+        import json
+        meta = json.loads(str(np.load(args.data_file)["meta"]))
+        args.n_ob, args.noise_level = meta["n_obs"], meta["noise_level"]
 
     # args.n_iter = 1000
     args.n_iter = 30000

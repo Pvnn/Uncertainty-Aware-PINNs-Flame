@@ -165,7 +165,15 @@ class Case:
         else:  # "none"
             pass
 
-        if args.oc_type == "soft":
+        if args.oc_type == "soft" and getattr(args, "data_file", None):
+            # observations from a Module 1 dataset file (data/noisy/*.npz), noise already applied
+            ob = np.load(args.data_file)
+            ob_x = ob["x"][:, None]
+            ob_T = ob["T"][:, None]
+            ob_u = ob["u"][:, None] if "u" in ob.files else None
+            args.observe_u = args.observe_u and ob_u is not None
+            n_ob = len(ob_x)
+        elif args.oc_type == "soft":
             n_ob = args.n_ob
             ob_x = np.linspace(x_l, x_r, n_ob)[:, None]
 
@@ -177,6 +185,8 @@ class Case:
             ob_T += normal_noise_T * ob_T * args.noise_level
             ob_u += normal_noise_u * ob_u * args.noise_level
 
+        if args.oc_type == "soft":
+
             def func_u_by_T(x, T, _):
                 Rg = self.R / self.W
                 sL = self.sL_infe_s / args.scales["sL"] if "sL" in args.infer_paras else self.sL_refe
@@ -185,10 +195,10 @@ class Case:
                 return u
 
             oc_T = ScaledPointSetBC(ob_x, ob_T, component=0, scale=scale_T)
-            oc_u = ScaledPointSetOperatorBC(ob_x, ob_u, func_u_by_T, scale=1.0)
             self.icbcocs += [oc_T]
             self.names["ICBCOCs"] += ["OC_T"]
             if args.observe_u:
+                oc_u = ScaledPointSetOperatorBC(ob_x, ob_u, func_u_by_T, scale=1.0)
                 self.icbcocs += [oc_u]
                 self.names["ICBCOCs"] += ["OC_u"]
         else:  # "none"
