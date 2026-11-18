@@ -298,6 +298,21 @@ Lambda to the last digit.
   the reference grid, not the data grid, not the optimiser, and not weak sensitivity. What remains is a model-form difference: the PINN's equations (as implemented in `case_ctf_pre.py`, with Gas1D properties that match Cantera
   to 1e-12) are not consistent with the Cantera solution at its own Lambda. A single seed and one start; the refit budget is short, so absolute loss values are only comparable within the table.
   Next test: evaluate the PINN residual on the Cantera reference fields themselves (a network fitted to all reference points, Lambda scanned) to find which equation term disagrees (momentum/Lambda coupling, boundary values, transport form).
+* **Cause found (18 Nov): the PINN runs at 1.14 atm against a 1 atm reference.** `solvers/residual_on_reference.py` evaluates the PINN's own residual (`Case.ode`) on the Cantera reference, using a cubic spline of
+  the 4,001-point solution as a differentiable stand-in for the network (no training). Lambda enters only the radial-momentum residual, linearly, so the Lambda that zeroes it at each point ("implied Lambda") is exact.
+
+  | Gas pressure used by Gas1D | Implied Lambda (mean, std over x) | Preheat zone | Momentum residual (mean square) | Energy residual | Species residuals |
+  | :--- | :--- | :--- | :--- | :--- | :--- |
+  | 115,735 Pa (state after `Case.__init__`, as in every run so far) | **-15,504** (223) | -15,505.85, std 0.003 | 0.472 | 2.23 | 1.1 to 2.1 |
+  | 101,325 Pa (reset after building the Case) | **-13,577** (13) | -13,575.3, std 0.000 | 2.3e-5 | 4.9e-3 | 0.003 to 0.005 |
+
+  (Residuals at the Cantera Lambda -13,575 and the true E_a 8.368e7; Cantera's own L is -13,575.25.) Cause: `Case.__init__` calls `args.gas.X = "N2:1"` and then `set_equivalence_ratio(...)`; Cantera keeps the density
+  fixed when the composition is set, so the pressure of the shared gas drifts from 101,325 to 115,734.9 Pa. `Gas1D` reads `gas.P` on every call (density, diffusion coefficients, reaction rates), so
+  the equations are evaluated at 1.142 atm while the reference, boundary velocities and observations are at 1 atm. Gas1D's density is exactly 1.14221 x Cantera's at every point (viscosity and conductivity agree
+  to every digit), and the momentum equation is linear in density, so implied Lambda = 1.142 x -13,575 = -15,505. The offset in every earlier Case 3 run (14 %, all optimisers, seeds, engines and data grids) follows.
+  The same code path is used by `counterflow_prem/src/main_ctf_pre_inv.py`, so the Phase 1 baseline has it too. Whether the upstream FlamePINN-1D repository has it has not been checked.
+  Fix: `fast_pinn.py --fix-pressure` (benchmark runner: `--fix-pressure`) resets the gas to 1 atm after the Case is built; default off so earlier runs stay reproducible. Test: `test_fix_pressure_resets_gas_to_one_atm`.
+  Tier 8 (`solvers/runs/tier8_fixedP/`, 3 seeds, Tier 2 recipe) reruns Case 3 with the fix; results are in the next section when finished.
 * Consequence for the write-up: do not describe 14 % as a "reference discretisation floor" or as weak identifiability. What is established is that it is the same for Adam, hybrid,
   every seed and both engines (so not an optimisation artefact) and that the reference Lambda itself is grid-converged to under 1 %.
 
