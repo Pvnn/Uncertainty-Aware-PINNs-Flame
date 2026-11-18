@@ -285,7 +285,20 @@ Lambda to the last digit.
   The inferred Lambda moves by 0.6 % (-15,570 to -15,475) and the error stays at 14 %: the grid error of the **data** does not explain it either. E_a does improve (1.7 to 1.1 %), so data
   accuracy matters for E_a but not for Lambda. Remaining explanations: Lambda is poorly identifiable from these observations, or the PINN's equations differ from Cantera's discretised system in a way
   that biases Lambda (property models are excluded: Gas1D matches Cantera to 1e-12). Next test: scan the loss against Lambda with the network fixed (sharp or flat minimum).
-* Consequence for the write-up: do not describe 14 % as a "reference discretisation floor". What is established is that it is the same for Adam, hybrid,
+* **Test (2) done (18 Nov, clean code `9aec769`, `solvers/lambda_profile.py`, `solvers/runs/lambda_profile/`):** profile of the loss against Lambda. For each fixed Lambda the network and E_a were refitted from the same trained
+  start (200 Adam steps + 1,000 L-BFGS iterations, 1,000 frozen collocation points, identical for all Lambda; seed-42 Tier 2 network, 501-point data).
+
+  | Lambda fixed | -12,000 | -13,646 (Cantera) | -14,600 | **-15,560** | -16,500 | -18,000 |
+  | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+  | Train loss | 1.141 | 0.358 | 0.119 | **0.039** | 0.115 | 0.549 |
+  | Loss on fresh points | 1.204 | 0.377 | 0.126 | 0.040 | 0.117 | 0.569 |
+
+  The profile has a sharp, nearly symmetric minimum at about **-15,560** (parabola through the three lowest points: about -15,560, 14.0 % from the Cantera value); at the Cantera Lambda the loss is **9x higher**. The fresh-point loss
+  follows the train loss, so this is not an overfitting artefact. **So Lambda is well identified, not weakly identified: the loss itself prefers about -15,560.** Combined with tests (1) and the grid study, the offset is not
+  the reference grid, not the data grid, not the optimiser, and not weak sensitivity. What remains is a model-form difference: the PINN's equations (as implemented in `case_ctf_pre.py`, with Gas1D properties that match Cantera
+  to 1e-12) are not consistent with the Cantera solution at its own Lambda. A single seed and one start; the refit budget is short, so absolute loss values are only comparable within the table.
+  Next test: evaluate the PINN residual on the Cantera reference fields themselves (a network fitted to all reference points, Lambda scanned) to find which equation term disagrees (momentum/Lambda coupling, boundary values, transport form).
+* Consequence for the write-up: do not describe 14 % as a "reference discretisation floor" or as weak identifiability. What is established is that it is the same for Adam, hybrid,
   every seed and both engines (so not an optimisation artefact) and that the reference Lambda itself is grid-converged to under 1 %.
 
 ## 5c. Interface requests and open items for teammates
