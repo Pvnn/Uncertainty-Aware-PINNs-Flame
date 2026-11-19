@@ -39,7 +39,7 @@ Checked on: Pavan's Case 3 inverse run, Gopika's Case 1 inverse run (seed 42), m
   after the field-discovery patch (before it, YF, omega and p were skipped).
 - Case 2: unchanged by the patch, all 8 fields still match metrics.txt.
 - Case 3: all 9 fields (T, Y_O2, Y_H2O, Y_CH4, Y_CO2, Y_N2, u, rho, V) agree with metrics.txt
-  after the patch (before it, V was skipped). Parameters in the CSV: pCurv, Ea1.
+  after the patch (befsore it, V was skipped). Parameters in the CSV: pCurv, Ea1.
 - Interface change made (commit 9539369): fields are read from data/*_1D_predicted.npy instead of a
   fixed Case 2 list.
 - Convention: `--true` keys must match the parameters_history.csv column names
@@ -60,3 +60,19 @@ Checked on: Pavan's Case 3 inverse run, Gopika's Case 1 inverse run (seed 42), m
   along the domain, so they are not exchangeable.
 - Consequence: calibrate parameters per inversion experiment (see SPLIT_DESIGN.md). Spatial bands need
   position-dependent (normalized) scores. This is not the parameter-level test on data/noisy/.
+
+
+  ## Conformal on the Case 1 noisy library (Gopika's data/noisy/case1, PR #5)
+`python calibration/conformal_on_noisy.py <folder>`: 95 % split conformal on the sensors of each
+file, score = |noisy - clean| (absolute) or divided by the stored sigma (normalized); 500 random
+sensor splits per file. The .npz format (x, idx, T, u, T_clean, u_clean, sigma_T, sigma_u, meta)
+loads with plain np.load and needs no extra code.
+- Skipped: the 16 files with N_obs 10 and 15 (fewer than 19 calibration points).
+- N_obs = 25 (19 calibration / 6 test sensors): coverage 0.945 to 0.957 over all rows, theory 19/20 = 0.950.
+- N_obs = 50 (25 / 25): coverage 0.958 to 0.967, theory 25/26 = 0.962.
+- Mean over files (8 per row): normalized 0.954 to 0.959, absolute 0.955 to 0.958, naive +/-1.96 sigma
+  0.936 to 0.949. The differences between the three are within the sampling noise of 8 files
+  (25 to 50 sensors each), so this does not show that one band is better.
+- This is a measurement-level check inside ONE noise realisation per configuration. It does not
+  test parameter-level calibration, which needs many inversion cases per configuration
+  (see SPLIT_DESIGN.md).
