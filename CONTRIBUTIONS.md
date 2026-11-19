@@ -18,9 +18,10 @@ Status of each item: **established** (measured, reproducible from the repo), **i
 * Hybrid Adam (500 steps) then L-BFGS with 1,000 frozen points: about 21 min to E_a 1.7 % (0.84 % with the fix), a ~6x further speed-up over Adam. Found and documented the failure modes (100 points overfit; 50k L-BFGS iterations leave the fresh-point residual 8,500x the train loss) and the stopping rule.
 * Generalisation of every adopted model is checked off the training points (`solvers/generalization.py`): fresh-point PDE loss within 1.4x of train.
 
-## C-C. Warm-started ensembles (established on Case 1; Case 3 pending)
+## C-C. Warm-started ensembles (Case 1 and Case 3)
 
 * Members fine-tuned from an anchor cost 29 to 42 s vs 189 s from scratch (6.5x), with new noise draws and collocation points per member, via `--init-from`. Basis of the ensemble UQ in Module 4.
+* Case 3, 2 % noise (stand-in setup, noise-free anchor): 8 warm members at about 4-6 min each vs about 20 min from scratch; spread 0.8-0.9 % matches scratch (1.0-1.2 %, n=3); truth inside mean +/- 2 sd for both parameters (SOLVER_BENCHMARK 5b-10).
 
 ## C-D. UQ for flame parameter inference (in progress, to verify)
 

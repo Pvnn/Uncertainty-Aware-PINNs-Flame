@@ -370,6 +370,26 @@ Baseline: `python main_ctf_pre_inv.py --n_iter_s1 5000 --n_iter 50000 --seed 42 
 All fixed models hold the physics off their training points (ratio 1.2 to 2.4, against 8,500 for the 50k L-BFGS run) and agree to within 0.3 pp on the worst unseen-field error, which is set by the 501-point data (5b-8). The Adam models redraw points every 10 steps, so their train loss is on a recent batch and their ratio is higher than the hybrid's frozen-point one.
 Caveats: one seed for the baseline and Adam runs; noise-free data.
 
+## 5b-10. Tier 11: Case 3 warm-started ensemble at 2 % noise (18-19 Nov 2026, code `87f4a32`, RTX 4050 Laptop)
+
+STAND-IN noise setup (relative 2 % Gaussian on the Case 3 observations, new draw per seed); the anchor (Tier 8 seed 42) was trained noise-free. Module 1's real Case 3 files are not yet available, so treat as indicative, one problem only.
+
+| | warm (seeds 101-108) | scratch (seeds 201-203) |
+|---|---|---|
+| wall time per member | about 4.1-5.9 min | about 19-20 min |
+| Lambda mean / sd | -13,635 / 104 (0.76 %) | -13,631 / 136 (1.00 %) |
+| Lambda error of the mean | 0.085 % | 0.111 % |
+| Ea mean / sd | 8.328e7 / 7.4e5 (0.89 %) | 8.335e7 / 1.0e6 (1.22 %) |
+| Ea error of the mean | 0.47 % | 0.40 % |
+| per-member Lambda error | 0.11-1.13 % | 0.03-1.15 % |
+| per-member Ea error | 0.02-1.98 % | 0.40-1.61 % |
+| truth inside mean +/- 2 sd | Lambda yes, Ea yes | Lambda yes, Ea yes |
+| members within 2 sd of truth | 8/8 (Lambda), 7/8 (Ea) | 3/3, 3/3 |
+| fresh-point PDE loss / train | 1.00-1.28 | 1.07-1.20 |
+| worst unseen-field L2RE | 2.8-4.1 % | 3.4-3.5 % |
+
+Reading: warm-started members are about 4-5x cheaper and give an ensemble as good as from-scratch members (spread and mean error comparable, n=3 for scratch so the comparison is weak). Generalisation holds (ratios near 1; field error is at the data-resolution level seen in Tier 9). The member spread (0.8-0.9 %) is the same size as the per-member error, so the ensemble spread is a usable error scale here, but 8 members on one problem is not a coverage study. Caveat: noise-free anchor. Data: `solvers/runs/tier11_case3_ensemble/generalization.json`.
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
