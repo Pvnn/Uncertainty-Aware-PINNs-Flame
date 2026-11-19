@@ -1,0 +1,59 @@
+# Calibration / validation split design (draft, Week 1)
+
+Author: Amritha. Status: draft, to be agreed with Gopika and Pavan before 10 Nov.
+
+## Proposal
+**The calibration unit is one inversion experiment, not one sensor point.** A case is one dataset
+(one file in `data/noisy/`) for which the true parameters (E_a, Lambda, s_L) are known, together
+with the parameter estimate (and ensemble std) from the inverse run on it. Conformal scores are
+`|true - estimate|` per parameter (or the same divided by the ensemble std).
+
+Why not split the 10 to 50 sensor points of one experiment: with N_obs = 10 there are too few
+points (a 95 % band needs at least 19 calibration points), and a held-out sensor residual is not
+the error of the inferred parameter, which is the quantity we want a band for.
+
+## How many calibration cases
+Split-conformal gives at least 95 % coverage on average, but a single calibration set is noisy
+(Gaussian residuals, 2000 random calibration sets per size, `small_n_simulation.py`):
+
+| Calibration cases | Mean coverage | Std of coverage |
+|---|---|---|
+| 19 | 0.949 | 0.049 |
+| 25 | 0.962 | 0.037 |
+| 40 | 0.952 | 0.032 |
+| 100 | 0.951 | 0.022 |
+
+- Hard minimum: 19 cases for 95 % (the band is infinite below that).
+- Recommended: at least 40 per configuration, 100 if the budget allows.
+- Suggested split of the cases: 50 % calibration, 50 % held out to report coverage.
+  With few cases, calibrate on all and report coverage by repeated random splits.
+
+## Conditions for the guarantee
+- Calibrate **within one (noise type, noise level, N_obs) configuration**. Residual size depends
+  on them, so mixing configurations breaks exchangeability (or use normalized scores with the
+  ensemble std).
+- Cases must differ only by the noise seed (and, if wanted, the true parameter values), and all
+  cases must be inferred with the same trainer settings.
+- Cost: each case is one inverse run. At the Case 1 baseline (about 2.5 min per run) 40 cases
+  per configuration is about 100 min. This is the reason to use the fast trainer and the warm-started ensemble.
+
+## Open questions
+## Update after Gopika's library (PR #5, data/noisy/case1)
+- The library has 32 files, one per (noise type, level, N_obs), all generated from ONE reference flame:
+  the true parameters (s_L, lambda, E_a) are the same in every file, and there is ONE noise seed per
+  configuration (manifest column `noise_seed`).
+- Consequence: within a configuration there is one case, so parameter-level calibration is not possible
+  with the library as it stands. It needs many noise seeds per configuration (for example 40 for
+  Gaussian 5 %, N_obs 50), each followed by an inverse run.
+- Measurement-level check done (conformal_on_noisy.py, RESULTS.md): coverage matches theory for files
+  with at least 25 sensors. Files with 10 or 15 sensors cannot give a 95 % band on their own
+  (fewer than 19 calibration sensors).
+- Cost: Gopika's library runs take 171 to 180 s each, so 40 seeds is about 2 hours per
+  configuration on one CPU. Her baseline errors show the parameters are hard to identify from noisy
+  data (Gaussian 5 %, N_obs 25: lambda +10.7 %; Gaussian 10 %, N_obs 10: lambda -14.2 %), so
+  parameter bands will be wide, and that is what the calibration should expose.
+
+## Open questions
+1. Can `build_library` produce N noise seeds for one configuration (`--seeds N`)?
+2. Does the ensemble give a per-parameter std to use as the normalizing scale?
+3. Which configurations first (suggestion: Gaussian 5 %, N_obs 50, then Laplace 5 %, N_obs 50)?

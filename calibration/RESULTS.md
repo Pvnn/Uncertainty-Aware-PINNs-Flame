@@ -62,7 +62,7 @@ Checked on: Pavan's Case 3 inverse run, Gopika's Case 1 inverse run (seed 42), m
   position-dependent (normalized) scores. This is not the parameter-level test on data/noisy/.
 
 
-  ## Conformal on the Case 1 noisy library (Gopika's data/noisy/case1, PR #5)
+## Conformal on the Case 1 noisy library (Gopika's data/noisy/case1, PR #5)
 `python calibration/conformal_on_noisy.py <folder>`: 95 % split conformal on the sensors of each
 file, score = |noisy - clean| (absolute) or divided by the stored sigma (normalized); 500 random
 sensor splits per file. The .npz format (x, idx, T, u, T_clean, u_clean, sigma_T, sigma_u, meta)
