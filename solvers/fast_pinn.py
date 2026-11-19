@@ -396,6 +396,9 @@ def main(argv=None):
                    help="number of PDE collocation points (case3; the paper uses 100, redrawn every 10 steps)")
     p.add_argument("--noise-level", type=float, default=0.0, help="case3: relative Gaussian noise on the observations (a new draw per --seed)")
     p.add_argument("--n-ob", type=int, default=16, help="case3: number of observation points")
+    p.add_argument("--data-file", default=None,
+                   help="train on a Module 1 dataset (.npz, data/noisy/case1|case3) instead of the built-in observations (see solvers/noisy_data.py)")
+    p.add_argument("--data-clean", action="store_true", help="with --data-file: use the noise-free values at the same sensors (control run)")
     p.add_argument("--plots", action="store_true")
     p.add_argument("--legacy-pressure", action="store_true",
                    help="case3: keep the Phase 1 behaviour (gas left at about 1.14 atm after Case.__init__). Default: reset to 1 atm")
@@ -405,7 +408,11 @@ def main(argv=None):
     p.add_argument("--save-better", action="store_true",
                    help="keep a model_better-N.pt file at every improvement (about 34 MB each for Case 3; off by default)")
     a = p.parse_args(argv)
-    cfg = FastPinnConfig(case=a.case, engine=a.engine, optimizer=a.optimizer, seed=a.seed, out_root=a.out_root,
+    hook = None
+    if a.data_file:
+        from solvers.noisy_data import make_hook
+        hook = make_hook(a.data_file, a.data_clean)
+    cfg = FastPinnConfig(case=a.case, observation_hook=hook, engine=a.engine, optimizer=a.optimizer, seed=a.seed, out_root=a.out_root,
                          tag=a.tag, n_iter=a.n_iter, stage1_steps=a.stage1_steps, plots=a.plots, n_domain=a.n_domain,
                          init_from=a.init_from, save_better=a.save_better, noise_level=a.noise_level, n_ob=a.n_ob, fix_pressure=not a.legacy_pressure,
                          hybrid=HybridConfig(adam_steps=a.adam_steps, adam_lr=a.adam_lr, lbfgs_maxiter=a.lbfgs_maxiter,

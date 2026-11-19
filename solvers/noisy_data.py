@@ -1,12 +1,14 @@
-"""Observation hook for fast_pinn (Case 1): train on a Module 1 dataset file (data/noisy/case1/*.npz) instead of the built-in
-noise. Format: one .npz per (noise type, level, N_obs); 1-D arrays x, idx, T, T_clean, sigma_T, u, u_clean, sigma_u and a JSON
+"""Observation hook for fast_pinn (Case 1 and Case 3): train on a Module 1 dataset file (data/noisy/case1|case3/*.npz) instead of
+the built-in noise. Format: one .npz per (noise type, level, N_obs); 1-D arrays x, idx, T, T_clean, sigma_T, u, u_clean, sigma_u and a JSON
 string ``meta`` (see data_generation/README.md on branch phase2/gopika).
 
-Only the observation points and values change (the last OC_T / OC_u constraints of the Case), so a run with this hook and a run
+Only the observation points and values change (the OC_<field> constraints of the Case: OC_u, OC_V, OC_T and one OC_<species> per
+species for Case 3; a file field Y_<species> goes to OC_<species>), so a run with this hook and a run
 with Phase 1's own noise are directly comparable. ``clean=True`` uses the noise-free values at the same sensors, which separates
 the effect of the noise from the effect of the sensor layout.
 
-CLI:  python solvers/noisy_data.py --file data/noisy/case1/case1_gaussian_n05_obs25.npz [--clean] --out-root solvers/runs/x
+CLI (Case 1 only; for Case 3 use `python solvers/fast_pinn.py --case case3 --data-file ...`):
+  python solvers/noisy_data.py --file data/noisy/case1/case1_gaussian_n05_obs25.npz [--clean] --out-root solvers/runs/x
 """
 import argparse
 import json
@@ -39,14 +41,21 @@ def make_hook(path, clean=False):
         x, fields, meta = load(path, clean)
         ocs = case.icbcocs
         names = case.names["ICBCOCs"]
-        for f, oc_name in (("T", "OC_T"), ("u", "OC_u")):
-            if f in fields and oc_name in names:
-                oc = ocs[len(ocs) - len(names) + names.index(oc_name)] if len(ocs) >= len(names) else ocs[names.index(oc_name)]
-                oc.points = _like(oc.points, x[:, None])
-                oc.values = _like(oc.values, fields[f][:, None])
+        used = []
+        for f in fields:
+            oc_name = "OC_" + (f[2:] if f.startswith("Y_") else f)
+            if oc_name not in names:
+                continue
+            oc = ocs[len(ocs) - len(names) + names.index(oc_name)] if len(ocs) >= len(names) else ocs[names.index(oc_name)]
+            oc.points = _like(oc.points, x[:, None])
+            oc.values = _like(oc.values, fields[f][:, None])
+            used.append(f)
+        missing = [f for f in fields if f not in used]
+        if missing:
+            raise ValueError(f"{os.path.basename(path)}: no observation constraint for fields {missing} (case has {names})")
         case.n_ob = len(x)
         print(f"[noisy_data] {os.path.basename(path)} ({'clean' if clean else 'noisy'}): {len(x)} sensors, "
-              f"observed {list(fields)}, noise {meta['noise_type']} {meta['noise_level']}", flush=True)
+              f"observed {used}, noise {meta['noise_type']} {meta['noise_level']}", flush=True)
     return hook
 
 
