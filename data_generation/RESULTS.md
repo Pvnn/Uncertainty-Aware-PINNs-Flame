@@ -10,8 +10,8 @@ Branch: `phase2/gopika`
 ## Commands (repo root unless noted)
 ```powershell
 python -m data_generation.build_library             # library + manifest
-python -m data_generation.build_library --verify    # -> "verified 32 files: all identical"
-python -m pytest data_generation/tests -q           # -> 35 passed
+python -m data_generation.build_library --verify    # -> "verified 56 files: all identical"
+python -m pytest data_generation/tests -q           # -> 43 passed
 cd freely_prop_simple\src
 python main_free_simple_inv.py --data_file ..\..\data\noisy\case1\case1_gaussian_n05_obs25.npz
 python main_free_simple_inv.py --data_file ..\..\data\noisy\case1\case1_gaussian_n10_obs10.npz
@@ -22,9 +22,9 @@ PINN training seed 42 (`utils/seed.py`).
 ## Acceptance checks
 | Check | Result |
 |---|---|
-| Regenerating every file from `manifest.csv` gives identical data | PASS (`--verify`: 32/32 identical, sha256 per file in the manifest) |
+| Regenerating every file from `manifest.csv` gives identical data | PASS (`--verify`: 56/56 identical incl. Case 3, sha256 per file in the manifest) |
 | Files load in the shared harness format without extra code | PASS: `np.load` only; field names (T, u) match `utils/harness.py`, e.g. `H.evaluate_fields({"T": d["T"]}, {"T": d["T_clean"]})` |
-| Unit tests: shapes, fixed-seed reproducibility, noise grows with gradient | PASS, 35 tests |
+| Unit tests: shapes, fixed-seed reproducibility, noise grows with gradient | PASS, 43 tests |
 
 ## Step 5: Case 1 inverse baseline on noisy data
 Settings otherwise unchanged from Phase 1 (30000 Adam steps, 1001 collocation points, initial s_L 0.4, lambda 0.03, E_a 1.5e5).
@@ -48,6 +48,25 @@ These runs are the motivation for Modules 3-4: the point estimates alone give no
 
 Hardware for the two step-5 runs: cloud Linux container, Intel Xeon @ 2.30 GHz, 2 vCPUs, 7 GB RAM, CPU only;
 Python 3.13, torch 2.15.0, DeepXDE 1.15.1, numpy 2.5.3. Single run each (seed 42).
+
+## Case 3 datasets (follow-up, requested in the PR #5 review)
+Spec from Pavan: the 501-point p = 1 atm, phi = 0.8 counterflow reference `counterflow_prem` trains on;
+observe u, V, T and the five species; 16 sensors (plus 25 and 50) on [0, 0.02] m; same format;
+true Lambda = -13,646, E_a = 8.368e7.
+
+- `data/noisy/case3/`: 24 files (gaussian, laplace) x (1, 2, 5, 10 %) x (N_obs 16, 25, 50), rows added to
+  the same `manifest.csv`. `--verify`: 56/56 identical (Case 1 + Case 3).
+- Species, u and V cross or touch zero, so Case 3 uses `floor_frac = 0.05`:
+  `sigma_floor = level * max(|f|, 0.05 * max|f|)`. Without it, sigma ~ 0 on the burnt/fresh sides
+  (Pavan's review question). Case 1 keeps `floor_frac = 0`; its 32 files are unchanged (same sha256).
+- New `load_dataset(path)` in `build_library.py` returns x, idx, fields, clean, sigma and meta.
+- Tests: 43 passed (8 new: floor, loader, species split, manifest merge, real Case 3 reference, rounding tolerance).
+- Cross-platform: on Windows 2 of the 24 Case 3 Laplace files regenerate with last-digit differences
+  (numpy draws Laplace noise through log(), and the Windows and Linux maths libraries differ in the last bit
+  for a few inputs). `--verify` now accepts relative differences up to 1e-12 and reports them separately;
+  anything larger, a changed sensor position, or a file edited after the manifest was written still fails.
+- The Case 3 inverse PINN has not been run on these files here; Pavan's `fast_pinn` hook is the
+  consumer.
 
 ## Design choices to confirm with the team
 - **Noise floor**: implemented as relative noise, `sigma = level*|f(x)| + alpha*|dT/dx|`, not a constant

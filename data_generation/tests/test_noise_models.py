@@ -72,3 +72,22 @@ def test_bad_inputs(flame):
         add_noise(T, T, "uniform", seed=0)
     with pytest.raises(ValueError):
         noise_std(x, T, T, -0.01)
+
+
+def test_floor_frac_keeps_sigma_above_zero_where_field_is_zero(flame):
+    x, T = flame
+    species = np.where(x < 4e-4, 0.05, 0.0)                 # drops to exactly zero on the burnt side
+    no_floor, _, _ = noise_std(x, T, species, 0.05, gamma=0.0)
+    floored, base, _ = noise_std(x, T, species, 0.05, gamma=0.0, floor_frac=0.05)
+    assert no_floor[x > 1e-3].max() == 0.0
+    np.testing.assert_allclose(floored[x > 1e-3], 0.05 * 0.05 * 0.05)
+    np.testing.assert_allclose(floored[x < 3e-4], 0.05 * 0.05)  # unchanged where |f| is above the floor
+
+
+def test_floor_frac_zero_is_unchanged(flame):
+    x, T = flame
+    a, _, _ = noise_std(x, T, T, 0.05)
+    b, _, _ = noise_std(x, T, T, 0.05, floor_frac=0.0)
+    assert np.array_equal(a, b)
+    with pytest.raises(ValueError):
+        noise_std(x, T, T, 0.05, floor_frac=1.5)

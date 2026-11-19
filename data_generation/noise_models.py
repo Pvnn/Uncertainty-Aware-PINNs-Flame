@@ -16,6 +16,9 @@ gradient.
 
 The floor is relative to the local value, not a constant: a constant floor
 sized to mean(|T|) gives about 100 % noise at the 298 K inlet at the 10 % level.
+
+Fields that cross or touch zero (species, counterflow u and V) use
+floor_frac > 0: sigma_floor = level * max(|f(x)|, floor_frac * max|f|).
 """
 import numpy as np
 
@@ -29,10 +32,13 @@ def temperature_gradient(x, T):
     return np.abs(np.gradient(np.asarray(T, float), np.asarray(x, float)))
 
 
-def noise_std(x, T, field, level, gamma=DEFAULT_GAMMA):
+def noise_std(x, T, field, level, gamma=DEFAULT_GAMMA, floor_frac=0.0):
     """Per-point noise std for `field`, shaped by the temperature gradient.
 
     x, T, field: reference profiles on the same grid, shape (n,).
+    floor_frac: lower bound on the relative base, sigma_floor = level * max(|f|, floor_frac * max|f|).
+    0 (Case 1) is plain relative noise; Case 3 uses 0.05 so species, u at the
+    stagnation point and V at the edges do not get sigma ~ 0 where the field ~ 0.
     Returns (sigma, sigma_floor, alpha): sigma and sigma_floor have shape (n,),
     alpha is a scalar.
     """
@@ -40,10 +46,13 @@ def noise_std(x, T, field, level, gamma=DEFAULT_GAMMA):
         raise ValueError("level must be >= 0")
     if gamma < 0:
         raise ValueError("gamma must be >= 0")
+    if not 0.0 <= floor_frac <= 1.0:
+        raise ValueError("floor_frac must be in [0, 1]")
     field = np.asarray(field, float)
     grad = temperature_gradient(x, T)
     gmax = grad.max()
-    sigma_floor = level * np.abs(field)
+    absf = np.abs(field)
+    sigma_floor = level * (np.maximum(absf, floor_frac * absf.max()) if floor_frac > 0 else absf)
     alpha = gamma * level * np.mean(np.abs(field)) / gmax if gmax > 0 else 0.0
     return sigma_floor + alpha * grad, sigma_floor, alpha
 
