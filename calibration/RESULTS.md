@@ -39,7 +39,7 @@ Checked on: Pavan's Case 3 inverse run, Gopika's Case 1 inverse run (seed 42), m
   after the field-discovery patch (before it, YF, omega and p were skipped).
 - Case 2: unchanged by the patch, all 8 fields still match metrics.txt.
 - Case 3: all 9 fields (T, Y_O2, Y_H2O, Y_CH4, Y_CO2, Y_N2, u, rho, V) agree with metrics.txt
-  after the patch (befsore it, V was skipped). Parameters in the CSV: pCurv, Ea1.
+  after the patch (before it, V was skipped). Parameters in the CSV: pCurv, Ea1.
 - Interface change made (commit 9539369): fields are read from data/*_1D_predicted.npy instead of a
   fixed Case 2 list.
 - Convention: `--true` keys must match the parameters_history.csv column names
