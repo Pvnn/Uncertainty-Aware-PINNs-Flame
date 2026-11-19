@@ -96,6 +96,11 @@ class FastPinnConfig:
     n_test: int = 100
     fix_pressure: bool = True          # reset the gas to 1 atm after Case.__init__ (which leaves it at about 1.14 atm); False = Phase 1 behaviour
     resample_period: int = 10
+    loss_balance: Optional[str] = None  # None (fixed weights 1 / 100), "anneal" (Wang et al. 2021, max/mean) or "anneal-mean" (case3 only)
+    data_weight: float = 100.0         # case3: fixed weight of the observation terms (PDE terms are 1); start value when balancing
+    balance_period: int = 100
+    balance_alpha: float = 0.9
+    balance_wmax: float = 1e4
     # Case 1 (defaults = Phase 1 script)
     case1_n_ob: int = 10
     case1_noise: float = 0.02
@@ -189,7 +194,7 @@ def _build_case3(cfg, run_dir, counter):
     data = dde.data.PDE(case.geom, ode, case.icbcocs, num_domain=cfg.n_domain, num_boundary=0,
                         train_distribution="pseudo", num_test=cfg.n_test)
     model = dde.Model(data, net)
-    loss_weights = [1] * len(case.names["equations"]) + [100] * len(data.bcs)
+    loss_weights = [1] * len(case.names["equations"]) + [cfg.data_weight] * len(data.bcs)
 
     ext_vars = [case.pCurv_infe_s] + list(case.Eas_infe_s)
     para_dict = {"pCurv": case.pCurv_infe_s}
@@ -314,6 +319,23 @@ def run(cfg: FastPinnConfig, return_built: bool = False):
     var_saver = VariableSaver(built.para_dict, built.scales, period=100, filename=run_dir + "parameters_history.csv")
     progress = ProgressLogger({k: (v, built.scales[k]) for k, v in built.para_dict.items()}, counter, period=100)
     callbacks = ([model_saver] if model_saver is not None else []) + ([built.resampler] if built.resampler is not None else []) + [var_saver, progress]
+    balancer = None
+    if cfg.loss_balance:
+        if cfg.case != "case3" or cfg.loss_balance not in ("anneal", "anneal-mean"):
+            raise ValueError("loss_balance in ('anneal', 'anneal-mean') is implemented for case3 only")
+        from solvers.loss_balance import GradientBalancer
+        if cfg.init_from:  # members continue from the anchor's balanced weights
+            wf = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(cfg.init_from))), "loss_weights_final.json")
+            if os.path.exists(wf):
+                with open(wf) as f:
+                    w0 = json.load(f)
+                if len(w0) == len(built.loss_weights):
+                    built.loss_weights[:] = w0
+                    warm_info["loss_weights_from"] = wf
+        balancer = GradientBalancer(built.loss_weights, len(case.names["equations"]), period=cfg.balance_period,
+                                    alpha=cfg.balance_alpha, wmax=cfg.balance_wmax, history_path=run_dir + "loss_weights_history.csv",
+                                    ref="mean" if cfg.loss_balance == "anneal-mean" else "max")
+        callbacks.append(balancer)
 
     hyb = dataclasses.replace(cfg.hybrid)
     if cfg.optimizer == "adam":
@@ -328,6 +350,12 @@ def run(cfg: FastPinnConfig, return_built: bool = False):
                            model_restore_path=restore_path, model_save_path=models_dir + "model_last",
                            run_lbfgs=(cfg.optimizer == "hybrid"), progress=progress)
     progress.save(run_dir + "progress.csv")
+    if balancer is not None:
+        with open(run_dir + "loss_weights_final.json", "w") as f:
+            json.dump([float(w) for w in built.loss_weights], f)
+        summary["loss_balance"] = {"method": cfg.loss_balance, "period": cfg.balance_period, "alpha": cfg.balance_alpha,
+                                   "wmax": cfg.balance_wmax, "updates": len(balancer.history),
+                                   "final_weights": [float(w) for w in built.loss_weights]}
     actual = summary["adam"]["steps"] + (summary["lbfgs"]["iterations"] if summary["lbfgs"] else 0)
     profiler.stages[stage2]["iterations"] = actual  # iterations are only known after an L-BFGS phase
     profiler.end_stage(stage2)
@@ -399,6 +427,11 @@ def main(argv=None):
     p.add_argument("--data-file", default=None,
                    help="train on a Module 1 dataset (.npz, data/noisy/case1|case3) instead of the built-in observations (see solvers/noisy_data.py)")
     p.add_argument("--data-clean", action="store_true", help="with --data-file: use the noise-free values at the same sensors (control run)")
+    p.add_argument("--balance", default=None, choices=["anneal", "anneal-mean"],
+                   help="case3: gradient-statistics loss balancing during Adam (Wang et al. 2021); L-BFGS then runs with the final weights")
+    p.add_argument("--data-weight", type=float, default=100.0, help="case3: fixed weight of the observation terms (default 100, the Phase 1 value)")
+    p.add_argument("--balance-period", type=int, default=100)
+    p.add_argument("--balance-alpha", type=float, default=0.9)
     p.add_argument("--plots", action="store_true")
     p.add_argument("--legacy-pressure", action="store_true",
                    help="case3: keep the Phase 1 behaviour (gas left at about 1.14 atm after Case.__init__). Default: reset to 1 atm")
@@ -414,7 +447,8 @@ def main(argv=None):
         hook = make_hook(a.data_file, a.data_clean)
     cfg = FastPinnConfig(case=a.case, observation_hook=hook, engine=a.engine, optimizer=a.optimizer, seed=a.seed, out_root=a.out_root,
                          tag=a.tag, n_iter=a.n_iter, stage1_steps=a.stage1_steps, plots=a.plots, n_domain=a.n_domain,
-                         init_from=a.init_from, save_better=a.save_better, noise_level=a.noise_level, n_ob=a.n_ob, fix_pressure=not a.legacy_pressure,
+                         init_from=a.init_from, save_better=a.save_better, loss_balance=a.balance,
+                         data_weight=a.data_weight, balance_period=a.balance_period, balance_alpha=a.balance_alpha, noise_level=a.noise_level, n_ob=a.n_ob, fix_pressure=not a.legacy_pressure,
                          hybrid=HybridConfig(adam_steps=a.adam_steps, adam_lr=a.adam_lr, lbfgs_maxiter=a.lbfgs_maxiter,
                                              lbfgs_iter_per_step=a.iter_per_step))
     s = run(cfg)

@@ -191,7 +191,7 @@ def train_hybrid(model, cfg=None, loss_weights=None, external_trainable_variable
 
     # ---------------------------------------------------------------- phase 2: L-BFGS
     lbfgs_options = configure_lbfgs(cfg)
-    lbfgs_callbacks = [c for c in callbacks if not isinstance(c, dde.callbacks.PDEPointResampler)]
+    lbfgs_callbacks = [c for c in callbacks if not isinstance(c, dde.callbacks.PDEPointResampler) and not getattr(c, "adam_only", False)]
     summary["resampler_removed_for_lbfgs"] = len(lbfgs_callbacks) != len(callbacks)
     old_period = old_progress_period = None
     if var_saver is not None:
