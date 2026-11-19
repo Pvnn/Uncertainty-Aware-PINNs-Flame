@@ -390,6 +390,27 @@ STAND-IN noise setup (relative 2 % Gaussian on the Case 3 observations, new draw
 
 Reading: warm-started members are about 4-5x cheaper and give an ensemble as good as from-scratch members (spread and mean error comparable, n=3 for scratch so the comparison is weak). Generalisation holds (ratios near 1; field error is at the data-resolution level seen in Tier 9). The member spread (0.8-0.9 %) is the same size as the per-member error, so the ensemble spread is a usable error scale here, but 8 members on one problem is not a coverage study. Caveat: noise-free anchor. Data: `solvers/runs/tier11_case3_ensemble/generalization.json`.
 
+## 5b-11. Tier 12: Case 3 pilot on a Module 1 dataset (19 Nov 2026, code `3b5b06b`, RTX 4050 Laptop)
+
+Data: `case3_gaussian_n02_obs16.npz` (Gaussian 2 %, 16 sensors, u/V/T and 5 species, one fixed noise draw; Module 1, PR #5). Anchor and clean control trained from scratch (hybrid, 500 Adam + L-BFGS); 8 warm members (seeds 301-308, same data, new collocation points and initialisation).
+
+| run | Lambda error | Ea error | fresh/train PDE ratio | worst unseen-field L2RE |
+|---|---|---|---|---|
+| clean control (same 16 sensors, noise-free values) | 0.017 % | 0.225 % | 1.30 | 1.45 % |
+| noisy anchor | 0.077 % | 0.503 % | 1.20 | 3.35 % |
+| 8 warm members, individual | 0.03-0.21 % | 0.24-0.90 % | 0.99-1.55 | 3.26-3.45 % |
+| 8 warm members, ensemble mean | 0.108 % | 0.599 % | | |
+| 8 warm members, sd (of the parameter) | 0.10 % | 0.20 % | | |
+
+Time: anchor 20 min, warm members 4.0-4.8 min each, clean control 21.5 min.
+
+Findings:
+* The pipeline works end to end on Module 1 Case 3 files. The 2 % noise costs about 0.06 percentage points in Lambda and 0.28 pp in Ea relative to the clean control; the worst field error rises from 1.5 % to 3.3 %.
+* **Under-coverage, as expected.** All members see the same noisy data, so their spread (0.10 % Lambda, 0.20 % Ea) is far smaller than the error of the ensemble mean (0.11 %, 0.60 %). Truth lies within the ensemble mean +/- 2 sd for Lambda (7 of 8 members within 2 sd) but only 1 of 8 members for Ea, and the Ea mean is about 3 sd from the truth. In Tier 11, where each member had its own noise draw, the spread (0.76 %, 0.89 %) matched the errors. So an ensemble that varies only the training (initialisation, collocation points) measures optimisation variance, not data-noise variance, and it under-covers. Members must see independent noise draws (needs several draws per file from Module 1), or the ensemble must be recalibrated (conformal layer, Module 3).
+* Generalisation holds for every member (ratio 0.99-1.55).
+
+Data and runs: `solvers/runs/tier12_case3_pilot/` (generalization.json, STATUS.txt, run_tier12.ps1).
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,

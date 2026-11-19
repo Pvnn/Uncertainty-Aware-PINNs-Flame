@@ -22,6 +22,7 @@ Status of each item: **established** (measured, reproducible from the repo), **i
 
 * Members fine-tuned from an anchor cost 29 to 42 s vs 189 s from scratch (6.5x), with new noise draws and collocation points per member, via `--init-from`. Basis of the ensemble UQ in Module 4.
 * Case 3, 2 % noise (stand-in setup, noise-free anchor): 8 warm members at about 4-6 min each vs about 20 min from scratch; spread 0.8-0.9 % matches scratch (1.0-1.2 %, n=3); truth inside mean +/- 2 sd for both parameters (SOLVER_BENCHMARK 5b-10).
+* Counter-result (Tier 12, same noisy dataset for all members): spread 0.1-0.2 % vs error 0.1-0.6 %, i.e. under-coverage when members share one noise draw; warm-start ensembles must be paired with independent noise draws or conformal recalibration (SOLVER_BENCHMARK 5b-11).
 
 ## C-D. UQ for flame parameter inference (in progress, to verify)
 

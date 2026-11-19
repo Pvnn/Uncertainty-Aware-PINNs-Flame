@@ -1,0 +1,76 @@
+{
+    "metadata": {
+        "run_name": "fast_pinn_case3_v1_hybrid",
+        "device": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "cuda_capability": "8.9",
+        "total_gpu_vram_mb": 6140.5,
+        "cuda_available": true,
+        "torch_version": "2.6.0+cu124",
+        "cpu_count_logical": 16,
+        "cpu_count_physical": 8
+    },
+    "timing": {
+        "total_wall_clock_sec": 281.4,
+        "compile_sec": 0.0,
+        "training_sec": 280.24,
+        "training_min": 4.67,
+        "ms_per_step": 233.532,
+        "steps_per_sec": 4.28,
+        "total_iterations": 1200,
+        "stages": {
+            "Stage 2 (Physics ODE + Data)": {
+                "iterations": 1200,
+                "start_time": 199187.0608483,
+                "end_time": 199467.2994655,
+                "duration_sec": 280.24,
+                "ms_per_step": 233.533,
+                "steps_per_sec": 4.28
+            }
+        },
+        "physics_breakdown": {
+            "ode_eval_count": 1339,
+            "ode_total_sec": 106.74,
+            "avg_ode_fwd_ms": 79.718
+        }
+    },
+    "memory": {
+        "initial_gpu_vram_allocated_mb": 0.19,
+        "initial_gpu_vram_reserved_mb": 2.0,
+        "peak_gpu_vram_allocated_mb": 140.36,
+        "peak_gpu_vram_reserved_mb": 220.0,
+        "final_gpu_vram_allocated_mb": 51.03,
+        "initial_host_ram_mb": 716.08,
+        "peak_host_ram_mb": 1492.68,
+        "host_ram_delta_mb": 776.6
+    },
+    "optimization": {
+        "initial_loss": 1.3566095009098627,
+        "final_loss": 1.2537273973101537,
+        "best_loss": 1.2537273973101537,
+        "best_step": 1200,
+        "checkpoint_size_mb": 34.534
+    },
+    "parameters": {
+        "Lambda": {
+            "true": -13646.100527594539,
+            "inferred": -13628.277496755913,
+            "error_percent": 0.1306
+        },
+        "Ea_1": {
+            "true": 83680000.0,
+            "inferred": 83478947.89638652,
+            "error_percent": 0.2403
+        }
+    },
+    "field_errors_l2re": {
+        "u": 1.8931,
+        "V": 0.5943,
+        "T": 0.7817,
+        "Y_O2": 1.3569,
+        "Y_H2O": 2.3051,
+        "Y_CH4": 0.8569,
+        "Y_CO2": 0.8088,
+        "Y_N2": 0.1976,
+        "rho": 0.6085
+    }
+}
