@@ -1,0 +1,53 @@
+{
+  "config": {
+    "case": "case3",
+    "engine": "v1",
+    "optimizer": "hybrid",
+    "seed": 102,
+    "out_root": "solvers\\runs\\tier11_case3_ensemble",
+    "tag": "warm",
+    "n_iter": null,
+    "hybrid": {
+      "adam_steps": 200,
+      "adam_lr": 0.0003,
+      "adam_decay": [
+        "step",
+        1000,
+        0.95
+      ],
+      "lbfgs_maxiter": 1000,
+      "lbfgs_iter_per_step": 50,
+      "lbfgs_fun_ratio": 2.0,
+      "lbfgs_maxcor": 100,
+      "lbfgs_maxls": 50,
+      "lbfgs_gtol": 1e-08,
+      "lbfgs_ftol": 0.0,
+      "display_every": 100
+    },
+    "plots": false,
+    "init_from": "E:\\Pvn\\CS\\Projects\\Uncertainty-Aware PINNs for Trustworthy Flame Parameter Inference\\solvers\\runs\\tier8_fixedP\\case3_v1_hybrid_seed42\\models\\final-5500.pt",
+    "save_better": false,
+    "stage1_steps": 5000,
+    "n_ob": 16,
+    "noise_level": 0.02,
+    "n_domain": 1000,
+    "n_test": 100,
+    "fix_pressure": true,
+    "resample_period": 10,
+    "case1_n_ob": 10,
+    "case1_noise": 0.02,
+    "case1_n_domain": 1001,
+    "case1_n_boundary": 4
+  },
+  "git": {
+    "describe": "87f4a32",
+    "head": "87f4a32ded355a1ca55dbc649cd891b1a4943950",
+    "branch": "feat/phase2-week1-fast-trainer"
+  },
+  "device": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "cuda": "12.4",
+  "torch": "2.6.0+cu124",
+  "deepxde": "1.15.1",
+  "python": "3.13.0",
+  "cuda_visible_devices": "0"
+}

@@ -1,0 +1,12 @@
+{
+  "warnings": [
+    "case3/v1_adam: a single seed, so no variance estimate."
+  ],
+  "groups": {
+    "case3/v1_adam": {
+      "ms_per_step": [
+        156.56081992200004
+      ]
+    }
+  }
+}

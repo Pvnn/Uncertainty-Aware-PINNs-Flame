@@ -1,0 +1,13 @@
+started 11/19/2026 15:50:04 git 3b5b06b-dirty data case3_gaussian_n02_obs16.npz
+ok anchor_noisy 16:10:03
+ok warm_s301 16:14:14
+ok warm_s302 16:18:12
+ok warm_s303 16:22:14
+ok warm_s304 16:26:14
+ok warm_s305 16:30:13
+ok warm_s306 16:34:22
+ok warm_s307 16:38:40
+ok warm_s308 16:43:27
+warm done 11/19/2026 16:43:27
+ok control_clean 17:04:51
+ALL DONE 11/19/2026 17:04:51

@@ -1,0 +1,86 @@
+{
+    "metadata": {
+        "run_name": "fast_pinn_case3_v1_hybrid",
+        "device": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "cuda_capability": "8.9",
+        "total_gpu_vram_mb": 6140.5,
+        "cuda_available": true,
+        "torch_version": "2.6.0+cu124",
+        "cpu_count_logical": 16,
+        "cpu_count_physical": 8
+    },
+    "timing": {
+        "total_wall_clock_sec": 1335.38,
+        "compile_sec": 0.0,
+        "training_sec": 1273.81,
+        "training_min": 21.23,
+        "ms_per_step": 231.603,
+        "steps_per_sec": 4.32,
+        "total_iterations": 5500,
+        "stages": {
+            "Stage 1 (Data Warmup)": {
+                "iterations": 5000,
+                "start_time": 11286.7555672,
+                "end_time": 11344.8877562,
+                "duration_sec": 58.13,
+                "ms_per_step": 11.626,
+                "steps_per_sec": 86.01
+            },
+            "Stage 2 (Physics ODE + Data)": {
+                "iterations": 5500,
+                "start_time": 11344.8882218,
+                "end_time": 12618.7021228,
+                "duration_sec": 1273.81,
+                "ms_per_step": 231.602,
+                "steps_per_sec": 4.32
+            }
+        },
+        "physics_breakdown": {
+            "ode_eval_count": 6146,
+            "ode_total_sec": 478.46,
+            "avg_ode_fwd_ms": 77.849,
+            "share_physics_percent": 94.98,
+            "share_network_percent": 5.02
+        }
+    },
+    "memory": {
+        "initial_gpu_vram_allocated_mb": 0.19,
+        "initial_gpu_vram_reserved_mb": 2.0,
+        "peak_gpu_vram_allocated_mb": 569.06,
+        "peak_gpu_vram_reserved_mb": 678.0,
+        "final_gpu_vram_allocated_mb": 51.03,
+        "initial_host_ram_mb": 715.1,
+        "peak_host_ram_mb": 1285.0,
+        "host_ram_delta_mb": 569.9
+    },
+    "optimization": {
+        "initial_loss": 260.25605384897074,
+        "final_loss": 0.03422878111488124,
+        "best_loss": 0.03422878111488124,
+        "best_step": 5500,
+        "checkpoint_size_mb": 34.534
+    },
+    "parameters": {
+        "Lambda": {
+            "true": -13646.100527594539,
+            "inferred": -15563.33451936895,
+            "error_percent": 14.0497
+        },
+        "Ea_1": {
+            "true": 83680000.0,
+            "inferred": 82254044.50338523,
+            "error_percent": 1.7041
+        }
+    },
+    "field_errors_l2re": {
+        "u": 2.3584,
+        "V": 0.3488,
+        "T": 2.2353,
+        "Y_O2": 1.7529,
+        "Y_H2O": 2.5706,
+        "Y_CH4": 2.1275,
+        "Y_CO2": 3.1099,
+        "Y_N2": 0.0383,
+        "rho": 1.12
+    }
+}

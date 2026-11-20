@@ -8,6 +8,20 @@
 
 ---
 
+> **CORRECTION (18 Nov 2026): the "about 14 %" Lambda error in this report is a setup bug, not Cantera's discretisation error.**
+> `Case.__init__` sets the gas composition twice (`args.gas.X = "N2:1"`, then `set_equivalence_ratio`). Cantera keeps *density* fixed
+> when the composition changes, so the shared gas object ends at **115,735 Pa (1.142 atm)**. `Gas1D` reads `gas.P` on every call
+> (density, diffusion, reaction rates), so the PINN solved the equations at 1.142 atm and compared them with a 1 atm reference.
+> Density is exactly 1.14221 times Cantera's at every point, and the momentum equation is linear in density: implied Lambda =
+> 1.142 x (-13,575) = -15,505, which is what every run infers. Evidence: `solvers/SOLVER_BENCHMARK.md` sections 5b-7 and 5b-8
+> (residual of the PINN's own equations on the exact Cantera fields: implied Lambda -15,504 as built, -13,577 with the pressure reset;
+> momentum residual 0.47 -> 2.3e-5). With the pressure reset the hybrid trainer gets **Lambda 0.07 %, E_a 0.84 %** (3 seeds); the
+> full-length baseline rerun with the fix is in section 9B (Lambda 0.089 %, E_a 0.678 %). Every Lambda and E_a number below this box was produced with the bug and is
+> kept as the record of what Phase 1 measured; the paper's explanation quoted in section 9.4 is therefore not supported by our evidence.
+> The fix is the default from commit `d63fc53` (`--legacy_pressure` restores the old behaviour).
+
+---
+
 ## 1. Executive Summary & Objective
 
 In accordance with **Section 5 of `TASK ASSIGNMENT 1 - FLAMEPINN-1D REPRODUCTION.pdf`**, Track 2 benchmarks the computational performance and flame parameter inference capability of FlamePINN-1D on **Case 3 (1D Counterflow Premixed Flame)**. Case 3 represents the stiffest and most computationally intensive benchmark in the reproduction suite, coupling Navier-Stokes continuity and radial momentum equations with energy transport, multi-species diffusion, and non-linear Arrhenius chemical kinetics.
@@ -100,9 +114,11 @@ The inverse problem evaluates simultaneous field reconstruction and parameter in
 | **Throughput** | **Throughput** | **109.48 it/s** | **1.38 it/s** | **2.76 it/s** (avg) |
 | **GPU Memory** | Peak VRAM Allocated | 73.0 MB | **214.6 MB** | **214.6 MB** |
 | | Peak VRAM Reserved | 84.0 MB | **286.0 MB** | **286.0 MB (4.7% cap)** |
-| **Host Memory** | Peak Host RAM (RSS) | 727.4 MB | **1,220.3 MB** | **1,220.3 MB** |
+| **Host Memory** | Peak Host RAM (RSS) | 727.4 MB | **620.3 MB**\* | **620.3 MB**\* |
 | **Model Size** | Checkpoint on Disk | 0.54 MB | **0.54 MB** | **0.54 MB** |
 | **Loss** | Initial $\to$ Best Loss | $8.19 \times 10^1 \to 2.67 \times 10^{-4}$ | $5.48 \times 10^2 \to 3.47 \times 10^{-1}$ | Best Loss: **0.3472** (Step 3,500) |
+
+\* Source: `profiling_metrics.json` (`peak_host_ram_mb` = 620.3, below the 727.4 MB initial RSS). An earlier draft of this table said 1,220.3 MB, which the JSON does not support. The profiler appears to sample RSS rather than track a true peak, so treat host RAM as indicative only. VRAM figures are reliable.
 
 ---
 
@@ -120,6 +136,8 @@ $$\text{Latency Overhead Factor} = \frac{T_{\text{Stage 2}}}{T_{\text{Stage 1}}}
 | **Physics Graph Backpropagation** | **457.09 ms** | **63.0%** | Reverse-mode automatic differentiation through the 2nd-order PDE graph |
 | **Total Physics Residual Burden** | **716.06 ms** | **98.7%** | **Total compute cost introduced by governing physical laws** |
 
+*Provenance:* only the 258.97 ms forward-residual time is measured directly (timer over 5,102 ODE evaluations). The 716.06 ms total is derived as Stage 2 minus Stage 1 per-step latency (725.19 − 9.13), and the 457.09 ms backward figure is the remainder (716.06 − 258.97). The backward split is therefore an inference, not a measurement. Module 2 should re-measure it with `torch.profiler`.
+
 > [!IMPORTANT]
 > **Key Insight for Module 2:** Over **98.7% of wall-clock training time** is consumed inside the physics residual autodiff graph, rather than neural network linear layers. Optimizations targeting only neural network architectures (e.g., pruning, quantization) will yield negligible acceleration; significant speedups must come from physics residual vectorization, caching, adaptive collocation sampling, and quasi-Newton optimizers (L-BFGS).
 
@@ -132,7 +150,7 @@ Initial parameter guesses followed the paper configuration: $\Lambda_0 = -10,000
 ### Inference Accuracy Table
 | Physical Parameter | Symbol | Reference (Cantera) | Initial Guess | Inferred PINN Value | Relative Error (%) | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Eigenvalue Curvature** | $\Lambda$ ($p_{Curv}$) | $-1.3646 \times 10^4\text{ Pa/m}^2$ | $-1.0000 \times 10^4$ | **$-1.5245 \times 10^4\text{ Pa/m}^2$** | **11.72%** | Matches paper plateau (~14%) |
+| **Eigenvalue Curvature** | $\Lambda$ ($p_{Curv}$) | $-1.3646 \times 10^4\text{ Pa/m}^2$ | $-1.0000 \times 10^4$ | **$-1.5245 \times 10^4\text{ Pa/m}^2$** | **11.72%** | Matches paper plateau (~14%); **both are the 1.14 atm setup offset, see correction box** |
 | **Activation Energy** | $E_{a,1}$ | $8.3680 \times 10^7\text{ J/kmol}$ | $1.0000 \times 10^8$ | **$8.8642 \times 10^7\text{ J/kmol}$** | **5.93%** (Best: **4.64%**) | Down from initial 19.5% |
 
 *Convergence trajectory:* $\Lambda$ stabilized rapidly around $-15,200\text{ Pa/m}^2$. Across the 5,000 iterations, $E_a$ descended steadily from $1.00 \times 10^8 \to 8.7568 \times 10^7\text{ J/kmol}$ (hitting $4.64\%$ relative error at Step 4,100), converging smoothly toward the true Cantera baseline.
@@ -167,8 +185,8 @@ The table below contrasts our reproduced experimental results directly against t
 ### 1. Inferred Physical Parameters Comparison
 | Parameter | Symbol | Paper Value (Table 7) | Our Reproduction | Status & Match Analysis |
 | :--- | :--- | :--- | :--- | :--- |
-| **Eigenvalue Curvature Error** | $\Lambda$ ($p_{Curv}$) | **14.00%** | **11.72%** (Final) | **Strong Agreement**: Paper notes $\Lambda$ error stabilizes near ~14% due to Cantera FDM boundary discretization error. |
-| **Activation Energy Error** | $E_{a,1}$ | **1.55%** (at 50,000 steps) | **5.93%** (Best: **4.64%** at 5,000 steps) | **Consistent Progression**: Error dropped from initial 19.5% down to 4.64% in 10% of the paper's epoch budget. |
+| **Eigenvalue Curvature Error** | $\Lambda$ ($p_{Curv}$) | **14.00%** | **11.72%** (Final) | Agreement with the paper, but **the cause is the 1.14 atm setup offset, not Cantera FDM error** (correction box). |
+| **Activation Energy Error** | $E_{a,1}$ | **1.55%** (at 50,000 steps) | **5.93%** (final, step 5,000; lowest logged 4.64% at step 4,100) | **Not matched at 5,000 steps** (this 5k run covers 10% of the paper's budget). The full 50,000-step rerun is in section 9A: **1.42%**, matching the paper. |
 
 ### 2. Field Reconstruction Error ($L_2\text{RE}$) Comparison
 | Variable | Paper Table 7 ($L_2\text{RE}$) | Our Reproduction ($L_2\text{RE}$) | Agreement Assessment |
@@ -185,32 +203,85 @@ The table below contrasts our reproduced experimental results directly against t
 | Dimension | Paper Baseline (Section 3.4) | Our Reproduction Run |
 | :--- | :--- | :--- |
 | **Hardware** | NVIDIA GeForce RTX 3060 Desktop GPU | NVIDIA GeForce RTX 4050 Laptop GPU |
-| **Total Steps Evaluated** | 50,000 steps | 7,000 steps (5,000 warmup + 2,000 ODE) |
-| **Reported Runtime** | 140 minutes (~2.33 hours) | 16.95 minutes (16.1 min pure Stage 2) |
-| **Step Latency** | 168 ms/step (average across run) | 9.03 ms/step (Stage 1) / 482.85 ms/step (Stage 2) |
+| **Total Steps Evaluated** | 50,000 solving steps (+5,000 warmup, Table 3) | 10,000 steps (5,000 warmup + 5,000 ODE) |
+| **Reported Runtime** | 140 minutes (~2.33 hours) | 61.31 minutes total (60.43 min pure Stage 2) |
+| **Step Latency** | ~168 ms/step (140 min / 50,000, derived) | 9.13 ms/step (Stage 1) / 725.19 ms/step (Stage 2) |
 | **VRAM Consumption** | Not reported in paper | **214.6 MB Peak Allocated / 286.0 MB Reserved** |
 
 ### 4. Deep-Dive on the $\Lambda$ Discrepancy Phenomenon
 A notable finding in the paper (Page 11) is that under all equivalence ratios ($\phi = 0.7$ to $1.2$) and all noise levels ($0\%$ to $2\%$), the relative error for $\Lambda$ consistently hovers around **$13.5\% - 14.5\%$** in Table 7. The authors explain:
 > *"We attribute this error to the intrinsic discretization error of the FDM adopted by Cantera. Note that the AD adopted by PINNs has no discretization error. Since the inference of $\Lambda$ relies entirely on the solving of the radial momentum equation, the residuals of this equation computed by AD fall to $O(10^{-3})$, demonstrating the accurate solution... all of the above factors point to a possible error in Cantera's solution of this equation."*
 
-Our reproduction strongly confirms this observation: $\Lambda$ jumps immediately from the initial $-10,000\text{ Pa/m}^2$ to $-15,111\text{ Pa/m}^2$ ($10.73\%$ error w.r.t Cantera), matching the author's observed plateau and physical rationale.
+Our run reproduced the same plateau (about -15,200 to -15,500 Pa/m2, 12 to 14 %). **This explanation turned out to be wrong for our code** (see the correction box at the top): the plateau is the Lambda that solves the momentum equation at 1.142 atm instead of 1 atm, and with the pressure reset the error is 0.07 %.
+
+## 9A. Full-Length Reproduction (5,000 warmup + 50,000 solving steps, seed 42)
+
+Command: `python main_ctf_pre_inv.py --n_iter_s1 5000 --n_iter 50000 --seed 42 --ckpt_period 0` (branch `feat/phase2-week1-fast-trainer`,
+RTX 4050 Laptop, float64, uninterrupted, no resume code active). Run folder: `.../inverse/dmn100_ob16-.../2/`
+(an earlier attempt was stopped at step 17,600 and a second one was restarted, so `/2/` is the only complete run).
+Seed 42 only; no second seed yet, so run-to-run spread is unknown.
+
+| Quantity | Paper (Table 7 / Sec. 3.4) | This run | Verdict |
+| :--- | :--- | :--- | :--- |
+| $E_a$ error (step 50,000) | 1.55% | **1.42%** (inferred 8.2494e7 vs 8.368e7 J/kmol) | Matches |
+| $\Lambda$ error (step 50,000) | about 14% (13.5 to 14.5% across cases) | **13.82%** (-15,532 vs -13,646 Pa/m²) | Matches the paper, and shares its offset (correction box; fixed run: section 9B) |
+| $L_2$RE, $V$ / $T$ / $Y_{O2}$ / $Y_{CH4}$ / $Y_{CO2}$ | 0.39 / 2.26 / 1.80 / 2.21 / 3.20 % | 0.18 / 2.06 / 1.62 / 2.00 / 2.87 % | At or below the paper on every field |
+| $L_2$RE, $u$ / $\rho$ | 2.09 / 0.95 % | 2.00 / 0.92 % | At or below the paper |
+| Stage 2 latency | about 168 ms/step (RTX 3060) | **531.1 ms/step** (26,555 s for 50,000 steps = 7.4 h) | 3.2x slower than the paper's hardware |
+
+**Trajectory** (parameters logged every 100 steps): $E_a$ error 20.9% (step 100), 4.5% (5k), 2.2% (10k), 0.2% (15k),
+then a slow drift to the *other* side of the true value: -0.7% (20k), -1.2% (30k), -1.4% (45k), -1.42% (50k). It stays
+at or below 5% from step 4,800, at or below 2% from 10,200 and at or below 1.55% from step **10,900**. It never stays at or below 1.0%.
+$\Lambda$ reaches 12.2% at step 5,000 and then sits between 13.3% and 14.2% for the rest of the run.
+So the paper's $E_a$ accuracy is already reached at about 10,900 steps, about a fifth of the 50,000-step budget.
+Do not read the later drift as noise: from 30,000 to 50,000 steps $E_a$ error changes by only about 0.2 percentage points,
+and the drift is slow and one-signed. I have not established why (a likely candidate is coupling to the $\Lambda$ bias, which is untested).
+
+**Caveats that matter when this run is quoted**
+1. *Network and parameters come from different steps.* The script restores the best-loss checkpoint (step 37,900) for the
+   field plots and $L_2$RE, but the reported $\Lambda$ and $E_a$ are the final iterates (step 50,000), because DeepXDE
+   checkpoints do not contain external variables. At step 37,900 the logged values were $\Lambda$ 13.91% and $E_a$ 1.30%,
+   so the conclusions do not change, but the two sets of numbers describe different moments of the run.
+   "Best" is chosen by a loss that is evaluated on points resampled every 10 steps, so it is a noisy criterion.
+2. *Latency is not constant and not comparable to Phase 1 without care.* Steps 100 to 1,000 ran at about 0.71 s/step
+   (three timing windows during the run), but the 50,000-step average is 0.531 s/step, so the later part ran faster.
+   The Phase 1 figure of 725 ms came from a different session (before a battery replacement and a clock fix). I could not
+   find the cause. Compare latency only between runs made back to back in one session; the benchmark runner does this.
+3. *Seeded runs request deterministic algorithms*, which causes the cuBLAS warning printed at the start. It can change timings.
+4. *One seed.* The paper reports single numbers too; whether 1.42% vs 1.55% is a real difference cannot be judged from one run.
+
+Profiler (this run): physics residual forward 201.6 ms, physics backward 313.8 ms, network 15.7 ms; the physics share is 97.0%.
+Peak GPU memory 214.6 MB allocated. Stage 2 steps 531.1 ms against the 200 ms target of Module 2.
 
 ---
+
+## 9B. Full-length reproduction with the pressure fixed (seed 42, 18 Nov 2026)
+
+Command: `python main_ctf_pre_inv.py --n_iter_s1 5000 --n_iter 50000 --seed 42 --ckpt_period 0 --results_root <repo>/solvers/runs/tier9_baseline_fixedP` (code `d63fc53`, pressure reset is the default; `--legacy_pressure` reproduces 9A). Run folder: `solvers/runs/tier9_baseline_fixedP/1S_CH4_MP1/p1.00_phi0.80/inverse/.../1/`. RTX 4050 Laptop, float64, uninterrupted.
+
+| Quantity | Paper | 9A (as built) | **9B (pressure fixed)** |
+| :--- | :--- | :--- | :--- |
+| $E_a$ error (step 50,000) | 1.55 % | 1.42 % | **0.678 %** (8.3113e7 vs 8.368e7) |
+| $\Lambda$ error (step 50,000) | about 14 % | 13.82 % | **0.089 %** (-13,634 vs -13,646) |
+| Field L2RE (u, V, T, Y, rho) | | 0.0 to 1.4 % | 0.02 to 1.24 % (T 0.90, u 0.92, rho 0.55 %) |
+| Stage 2 time | | 531 ms/step | 558.5 ms/step (27,923 s) |
+| Fresh-point PDE loss / train loss | | | 0.0199 / 0.0083 (ratio 2.4) |
+
+The about-14 % Lambda plateau reported by the paper and reproduced in 9A is the setup offset described in the correction box at the top. Seed 42 only. Details: `solvers/SOLVER_BENCHMARK.md` 5b-9.
 
 ## 10. Baseline Targets for Module 2 (Fast Trainer) to Beat
 
 The profiling data establishes the exact quantitative baseline for **Module 2 (Fast Trainer)**:
 
 ### 1. Throughput & Latency Target
-* **Current Baseline Latency:** **482.85 ms/step** (~2.07 it/s) in Stage 2.
-* **Full Run Projection:** Running 50,000 steps of Adam at 2.07 it/s requires **~6.7 hours** on RTX 4050.
-* **Module 2 Target:** Achieve at least a **$3\times$ to $5\times$ speedup** (reducing step latency to $<150\text{ ms/step}$ or reaching equivalent parameter convergence in $<5,000$ total steps).
+* **Current Baseline Latency:** **725.19 ms/step** (1.38 it/s) in Stage 2 (`profiling_metrics.json`). This is about 4.3x slower than the paper's ~168 ms/step on an RTX 3060.
+* **Full Run Projection:** 50,000 Adam steps at 725 ms/step is about **10.1 hours** on this RTX 4050 (plus about 46 s warmup).
+* **Module 2 Target (agreed with Task Assignment 2):** step latency **under 200 ms/step** (at least 3.6x), and E_a error reaching the paper's level in fewer steps.
 
 ### 2. Top Identified Bottlenecks to Address in Module 2
 1. **Loop-Based Jacobian Computations:** In `case_ctf_pre.py`, 23 individual calls to `dde.grad.jacobian` launch separate autograd backward passes for each species $Y_k$, diffusion flux $j_k$, and mixture property. Vectorizing these using `torch.func.vjp` / `jacrev` will reduce kernel launch overhead.
 2. **Computational Graph Re-Evaluation:** 2nd-order derivatives ($V_{xx}, T_{xx}, j_{s,x}$) force `create_graph=True` across the entire mixture-averaged diffusion tensor.
-3. **First-Order Adam Stagnation:** After the initial 1,000 steps, Adam gradient steps exhibit slow plateauing in the stiff kinetics regime. Switching to **L-BFGS** in Stage 2 will exploit curvature information and reduce total required iterations by $80\%$.
+3. **First-Order Adam Stagnation:** After the initial 1,000 steps, Adam gradient steps exhibit slow plateauing in the stiff kinetics regime. Switching to **L-BFGS** in Stage 2 may exploit curvature information and reduce the iterations required. This is a hypothesis for Module 2 to test (the "80%" figure in an earlier draft had no measurement behind it).
 4. **Uniform Spatial Collocation Overhead:** Re-evaluating 100 domain points uniformly every 10 steps spends compute in non-reactive boundary layers. **Residual-based adaptive sampling (RAD / RAR)** focusing strictly on the flame reaction zone ($x \in [0.008, 0.012]\text{ m}$) will dramatically reduce collocation points needed for identical parameter accuracy.
 
 ---
@@ -232,7 +303,7 @@ cd ../src
 python main_ctf_pre_fit.py --n_iter 20000
 
 # Step 4: Inverse FlamePINN reproduction & profiling (5k warmup + 2k ODE)
-python main_ctf_pre_inv.py --n_iter_s1 5000 --n_iter 2000
+python main_ctf_pre_inv.py --n_iter_s1 5000 --n_iter 5000
 ```
 
 ### Generated Artifacts

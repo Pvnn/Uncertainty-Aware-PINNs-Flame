@@ -1,0 +1,66 @@
+{
+  "mode": "profile",
+  "ckpt": "E:\\Pvn\\CS\\Projects\\Uncertainty-Aware PINNs for Trustworthy Flame Parameter Inference\\solvers\\runs\\tier2_hybrid\\case3_v1_hybrid_seed42\\models\\final-5500.pt",
+  "trained_Lambda": -15572.146827186205,
+  "hybrid": {
+    "adam_steps": 200,
+    "adam_lr": 0.0003,
+    "adam_decay": [
+      "step",
+      1000,
+      0.95
+    ],
+    "lbfgs_maxiter": 1000,
+    "lbfgs_iter_per_step": 50,
+    "lbfgs_fun_ratio": 2.0,
+    "lbfgs_maxcor": 100,
+    "lbfgs_maxls": 50,
+    "lbfgs_gtol": 1e-08,
+    "lbfgs_ftol": 0.0,
+    "display_every": 100
+  },
+  "rows": [
+    {
+      "Lambda": -12000.0,
+      "loss_train": 1.1411778932978425,
+      "loss_test": 1.203676429672915,
+      "Ea": 83184693.5672468,
+      "wall_s": 244.0511697000038
+    },
+    {
+      "Lambda": -13646.100527594539,
+      "loss_train": 0.35764113155528376,
+      "loss_test": 0.3771775102162924,
+      "Ea": 82739871.11972414,
+      "wall_s": 238.9578545000113
+    },
+    {
+      "Lambda": -14600.0,
+      "loss_train": 0.11933223888258947,
+      "loss_test": 0.12571004416117118,
+      "Ea": 82475806.51870836,
+      "wall_s": 246.86854419999872
+    },
+    {
+      "Lambda": -15560.0,
+      "loss_train": 0.03895670581825902,
+      "loss_test": 0.03995059407566621,
+      "Ea": 82230892.04230198,
+      "wall_s": 231.18086989999574
+    },
+    {
+      "Lambda": -16500.0,
+      "loss_train": 0.11457106332822545,
+      "loss_test": 0.11690150480482442,
+      "Ea": 82003424.28657582,
+      "wall_s": 232.0831354999973
+    },
+    {
+      "Lambda": -18000.0,
+      "loss_train": 0.54852118052142,
+      "loss_test": 0.5686462872867801,
+      "Ea": 81652673.46906883,
+      "wall_s": 242.19965480000246
+    }
+  ]
+}

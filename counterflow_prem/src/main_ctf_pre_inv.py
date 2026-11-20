@@ -27,6 +27,8 @@ from utils.dataset_modi import ScaledDataSet
 from utils.callbacks_modi import VariableSaver
 from utils.deploy_profiler import DeploymentProfiler
 from utils.metric_funcs import l2_relative_error
+from utils.seed import set_seed
+from solvers import resume as RS  # resumable training (see solvers/resume.py)
 
 # dtype = torch.float64
 # torch.set_default_dtype(dtype)
@@ -35,6 +37,10 @@ dde.config.real.set_float64()
 
 def main(args):
     case = Case(args)
+    if not args.legacy_pressure:
+        # Case.__init__ sets the composition at constant density, which leaves the shared gas at about 1.14 atm; Gas1D reads gas.P
+        # on every call. Reset it to the target pressure (solvers/SOLVER_BENCHMARK.md section 5b-7).
+        args.gas.TP = args.gas.T, args.p
     mech_name = args.gas.source.split(".")[0]
     # case_name = mech_name
     case_name = mech_name + "/p{:.2f}_phi{:.2f}".format(case.p/101325, case.phi)
@@ -86,7 +92,7 @@ def main(args):
 
     # ----------------------------------------------------------------------
     # define training and train
-    output_dir = f"../results/{case_name}/{args.problem_type}/"
+    output_dir = f"{getattr(args, 'results_root', '../results')}/{case_name}/{args.problem_type}/"
     output_dir += f"dmn{n_dmn}"
     if args.bc_type == "soft":
         output_dir += f"_bdr{n_bdr}"
@@ -103,15 +109,31 @@ def main(args):
     else:
         output_dir += f"_pCurv-known"
 
-    i_run = args.i_run
-    while True:
-        if not os.path.exists(output_dir + f"/{i_run}/"):
-            output_dir += f"/{i_run}/"
-            os.makedirs(output_dir)
-            os.makedirs(output_dir + "models/")
-            break
-        else:
-            i_run += 1
+    resume_state = None
+    if getattr(args, "resume", None):
+        # continue an existing run folder from its last saved state (solvers/resume.py)
+        output_dir = os.path.abspath(args.resume).replace("\\", "/").rstrip("/") + "/"
+        state_path = RS.find_state(output_dir)
+        if state_path is None:
+            raise SystemExit(f"No resume state under {output_dir}resume/. The run was killed before its first "
+                             "checkpoint (or never had one); start it again without --resume.")
+        resume_state = RS._load(state_path)
+        print(f"[resume] continuing {output_dir} from iteration {resume_state['iteration']} "
+              f"(state saved {resume_state['meta'].get('saved_at')})")
+        if resume_state["meta"].get("seed") not in (None, args.seed):
+            raise SystemExit(f"--seed {args.seed} differs from the saved run's seed {resume_state['meta']['seed']}")
+        if resume_state["meta"].get("n_iter_s1") not in (None, getattr(args, "n_iter_s1", 5000)):
+            raise SystemExit("--n_iter_s1 differs from the saved run's value")
+    else:
+        i_run = args.i_run
+        while True:
+            if not os.path.exists(output_dir + f"/{i_run}/"):
+                output_dir += f"/{i_run}/"
+                os.makedirs(output_dir)
+                os.makedirs(output_dir + "models/")
+                break
+            else:
+                i_run += 1
 
     profiler = DeploymentProfiler(
         run_name=f"Counterflow_Inverse_{case_name.replace('/', '_')}",
@@ -135,37 +157,47 @@ def main(args):
             external_trainable_variables += [case.Eas_infe_s[k], ]
             para_dict[f"Ea{k + 1}"] = case.Eas_infe_s[k]
     if len(para_dict) > 0:
-        var_saver = VariableSaver(para_dict, args.scales, period=100, filename=output_dir + "parameters_history.csv")
+        if resume_state is not None:
+            # drop what the killed segment wrote past the saved iteration, then continue the same CSV (no 2nd header)
+            prep = RS.prepare_run_dir(output_dir, resume_state["iteration"])
+            print(f"[resume] removed {prep['removed_checkpoints']} and {prep['dropped_csv_rows']} CSV rows "
+                  "written after the saved state")
+            var_saver = RS.ResumableVariableSaver(para_dict, args.scales, period=100, header_exists=True,
+                                                  filename=output_dir + "parameters_history.csv")
+        else:
+            var_saver = VariableSaver(para_dict, args.scales, period=100,
+                                      filename=output_dir + "parameters_history.csv")
         callbacks.append(var_saver)
 
     # stage 1: data fitting
     loss_weights = None
     n_iter_s1 = getattr(args, "n_iter_s1", 5000)
-    t_c0 = time.perf_counter()
-    model_warm.compile("adam", 1e-3, decay=("step", 1000, 0.95), loss_weights=loss_weights,
-                       external_trainable_variables=external_trainable_variables,)
-    profiler.record_compile_time(time.perf_counter() - t_c0)
+    if resume_state is None:  # a resumed run starts from the saved Stage 2 state; Stage 1 is already done
+        t_c0 = time.perf_counter()
+        model_warm.compile("adam", 1e-3, decay=("step", 1000, 0.95), loss_weights=loss_weights,
+                           external_trainable_variables=external_trainable_variables,)
+        profiler.record_compile_time(time.perf_counter() - t_c0)
 
-    profiler.start_stage("Stage 1 (Data Warmup)", n_iter_s1)
-    t0 = time.perf_counter()
-    model_warm.train(
-        iterations=n_iter_s1,
-        display_every=100,
-        model_restore_path=None,
-        model_save_path=output_dir + "models/model_stage1_last", )
-    t_took = time.perf_counter() - t0
-    profiler.end_stage("Stage 1 (Data Warmup)")
-    np.savetxt(output_dir + f"training_time_of_stage1_is_{t_took:.2f}s.txt", np.array([t_took]), fmt="%.2f")
+        profiler.start_stage("Stage 1 (Data Warmup)", n_iter_s1)
+        t0 = time.perf_counter()
+        model_warm.train(
+            iterations=n_iter_s1,
+            display_every=100,
+            model_restore_path=None,
+            model_save_path=output_dir + "models/model_stage1_last", )
+        t_took = time.perf_counter() - t0
+        profiler.end_stage("Stage 1 (Data Warmup)")
+        np.savetxt(output_dir + f"training_time_of_stage1_is_{t_took:.2f}s.txt", np.array([t_took]), fmt="%.2f")
 
-    os.makedirs(output_dir + "stage1/", exist_ok=True)
-    pp1d_s1 = Postprocess(args=args, case=case, model=model_warm, output_dir=output_dir + "stage1/")
-    pp1d_s1.save_data()
-    pp1d_s1.plot_save_loss_history()  # Note: the legend may be wrong
-    # pp1d_s1.plot_1dfields()
-    pp1d_s1.plot_1dfields_comp(lws=(2.5, 3.5), label_refe="Cantera")
-    pp1d_s1.plot_species()
-    pp1d_s1.save_metrics()
-    data_warm, model_warm = None, None  # release memory
+        os.makedirs(output_dir + "stage1/", exist_ok=True)
+        pp1d_s1 = Postprocess(args=args, case=case, model=model_warm, output_dir=output_dir + "stage1/")
+        pp1d_s1.save_data()
+        pp1d_s1.plot_save_loss_history()  # Note: the legend may be wrong
+        # pp1d_s1.plot_1dfields()
+        pp1d_s1.plot_1dfields_comp(lws=(2.5, 3.5), label_refe="Cantera")
+        pp1d_s1.plot_species()
+        pp1d_s1.save_metrics()
+        data_warm, model_warm = None, None  # release memory
 
     # stage 2: data fitting + ODE training
     # loss_weights = None
@@ -175,15 +207,33 @@ def main(args):
                   external_trainable_variables=external_trainable_variables,)
     print("[" + ", ".join(case.names["equations"] + case.names["ICBCOCs"]) + "]" + "\n")
 
-    profiler.start_stage("Stage 2 (Physics ODE + Data)", args.n_iter)
-    profiler.start_training(n_iter_s1 + args.n_iter)
+    # resumable checkpoints: LAST in the list so every other callback has finished its step when the state is saved
+    ckpt_period = getattr(args, "ckpt_period", 500)
+    tracked = {"model_saver": model_saver, "resampler": resampler}
+    if var_saver is not None:
+        tracked["var_saver"] = var_saver
+    if ckpt_period > 0:
+        callbacks.append(RS.ResumeCheckpoint(
+            output_dir, model, external_trainable_variables, tracked=tracked, period=ckpt_period,
+            meta={"seed": getattr(args, "seed", None), "n_iter": args.n_iter, "n_iter_s1": n_iter_s1,
+                  "code_fingerprint": RS.code_fingerprint(ROOT_DIR), "git": RS.git_describe(ROOT_DIR)}))
+
+    n_train, restore_path = args.n_iter, output_dir + f"models/model_stage1_last-{n_iter_s1}.pt"
+    if resume_state is not None:
+        k0 = RS.restore(model, resume_state, external_trainable_variables, tracked=tracked)
+        RS.log_resume(output_dir, k0, resume_state, root=ROOT_DIR, extra={"n_iter_target": args.n_iter})
+        n_train, restore_path = max(args.n_iter - k0, 0), None  # a restore path would overwrite the restored state
+        print(f"[resume] {k0} of {args.n_iter} steps done; running {n_train} more. NOTE: profiling_metrics.json of "
+              "this run covers the resumed segment only.")
+
+    profiler.start_stage("Stage 2 (Physics ODE + Data)", n_train)
+    profiler.start_training(n_train if resume_state is not None else n_iter_s1 + args.n_iter)
     t0 = time.perf_counter()
-    model.train(iterations=args.n_iter,
+    model.train(iterations=n_train,
                 display_every=100,
                 disregard_previous_best=False,
                 callbacks=callbacks,
-                # model_restore_path=None,
-                model_restore_path=output_dir + f"models/model_stage1_last-{n_iter_s1}.pt",
+                model_restore_path=restore_path,
                 model_save_path=output_dir + "models/model_last", )
     t_took = time.perf_counter() - t0
     profiler.end_stage("Stage 2 (Physics ODE + Data)")
@@ -292,6 +342,15 @@ if __name__ == "__main__":
     parser.add_argument("--n_iter_s1", type=int, default=5000, help="number of stage 1 warmup iterations")
     parser.add_argument("--n_iter", type=int, default=50000, help="number of stage 2 training iterations")
     parser.add_argument("--i_run", type=int, default=1, help="index of the current run")
+    parser.add_argument("--seed", type=int, default=42, help="global random seed (python/numpy/torch/deepxde)")
+    parser.add_argument("--resume", type=str, default=None,
+                        help="path of an existing run folder to continue from its last saved state "
+                             "(use the same --seed/--n_iter_s1; pass --n_iter as the TOTAL target)")
+    parser.add_argument("--ckpt_period", type=int, default=500,
+                        help="save the full resumable state every N Stage 2 steps (0 disables; keep a multiple of 100)")
+    parser.add_argument("--legacy_pressure", action="store_true",
+                        help="reproduce Phase 1 exactly (gas left at about 1.14 atm after Case.__init__); default resets it to 1 atm")
+    parser.add_argument("--results_root", type=str, default="../results", help="parent folder of the run folders")
 
     # ----------------------------------------------------------------------
     # set arguments
@@ -338,6 +397,8 @@ if __name__ == "__main__":
     # run
     n_run = 1
     for args.i_run in range(1, 1 + n_run):
+        set_seed(args.seed)  # must precede Case(args) (observation sampling) and network init
+        dde.config.real.set_float64()  # set_seed must not change precision
         print(args)
         output_dir = main(args)
 

@@ -1,0 +1,98 @@
+{
+  "config": {
+    "adam_steps": 500,
+    "adam_lr": 0.001,
+    "adam_decay": [
+      "step",
+      1000,
+      0.95
+    ],
+    "lbfgs_maxiter": 50000,
+    "lbfgs_iter_per_step": 50,
+    "lbfgs_fun_ratio": 2.0,
+    "lbfgs_maxcor": 100,
+    "lbfgs_maxls": 50,
+    "lbfgs_gtol": 1e-08,
+    "lbfgs_ftol": 0.0,
+    "display_every": 100
+  },
+  "adam": {
+    "steps": 500,
+    "wall_s": 96.89532219999819,
+    "pde_calls": 512,
+    "step_at_end": 500,
+    "loss_train": 2.5416191411429407,
+    "params": [
+      -0.1483209116196384,
+      0.9762744624157409
+    ]
+  },
+  "resampler_removed_for_lbfgs": true,
+  "lbfgs": {
+    "options": {
+      "maxcor": 100,
+      "ftol": 0.0,
+      "gtol": 1e-08,
+      "maxiter": 50000,
+      "maxfun": 62500,
+      "maxls": 50,
+      "iter_per_step": 50,
+      "fun_per_step": 100
+    },
+    "iterations": 50000,
+    "wall_s": 10371.216222599996,
+    "pde_calls": 56616,
+    "step_at_end": 50500,
+    "loss_train": 0.008910359492113495,
+    "loss_test": 76.47376847575457,
+    "params": [
+      -0.155141477290472,
+      0.8373095216352986
+    ]
+  },
+  "final_params": [
+    -0.155141477290472,
+    0.8373095216352986
+  ],
+  "param_columns": [
+    "pCurv",
+    "Ea1"
+  ],
+  "param_true": [
+    -13646.100527594539,
+    83680000.0
+  ],
+  "run_dir": "E:/Pvn/CS/Projects/Uncertainty-Aware PINNs for Trustworthy Flame Parameter Inference/solvers/runs/tier3_longhybrid/case3_v1_hybrid_seed42/",
+  "checkpoint": "E:/Pvn/CS/Projects/Uncertainty-Aware PINNs for Trustworthy Flame Parameter Inference/solvers/runs/tier3_longhybrid/case3_v1_hybrid_seed42/models\\final-50500.pt",
+  "inferred_params": {
+    "Lambda": {
+      "true": -13646.100527594539,
+      "inferred": -15514.1477290472,
+      "error_percent": 13.6892
+    },
+    "Ea_1": {
+      "true": 83680000.0,
+      "inferred": 83730952.16352986,
+      "error_percent": 0.0609
+    }
+  },
+  "field_errors_l2re_pct": {
+    "u": 1.5577,
+    "V": 0.3951,
+    "T": 1.4359,
+    "Y_O2": 1.1499,
+    "Y_H2O": 1.8048,
+    "Y_CH4": 1.4117,
+    "Y_CO2": 2.0353,
+    "Y_N2": 0.0594,
+    "rho": 1.2462
+  },
+  "total_wall_s": 10533.436529799998,
+  "pde_calls_total": 57128,
+  "git": {
+    "describe": "8ab0f0c",
+    "head": "8ab0f0c57dafdaa8e986370e2e8d5984d9df38cb",
+    "branch": "feat/phase2-week1-fast-trainer"
+  },
+  "device": "NVIDIA GeForce RTX 4050 Laptop GPU"
+}

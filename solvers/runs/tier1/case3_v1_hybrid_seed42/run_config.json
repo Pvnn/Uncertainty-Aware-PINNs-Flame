@@ -1,0 +1,50 @@
+{
+  "config": {
+    "case": "case3",
+    "engine": "v1",
+    "optimizer": "hybrid",
+    "seed": 42,
+    "out_root": "solvers/runs/tier1",
+    "tag": "",
+    "n_iter": null,
+    "hybrid": {
+      "adam_steps": 500,
+      "adam_lr": 0.001,
+      "adam_decay": [
+        "step",
+        1000,
+        0.95
+      ],
+      "lbfgs_maxiter": 500,
+      "lbfgs_iter_per_step": 50,
+      "lbfgs_fun_ratio": 2.0,
+      "lbfgs_maxcor": 100,
+      "lbfgs_maxls": 50,
+      "lbfgs_gtol": 1e-08,
+      "lbfgs_ftol": 0.0,
+      "display_every": 100
+    },
+    "plots": false,
+    "stage1_steps": 500,
+    "n_ob": 16,
+    "noise_level": 0.0,
+    "n_domain": 100,
+    "n_test": 100,
+    "resample_period": 10,
+    "case1_n_ob": 10,
+    "case1_noise": 0.02,
+    "case1_n_domain": 1001,
+    "case1_n_boundary": 4
+  },
+  "git": {
+    "describe": "4a2c308",
+    "head": "4a2c30818b9aae0d5c8b3938a6e2378544be2008",
+    "branch": "feat/phase2-week1-fast-trainer"
+  },
+  "device": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "cuda": "12.4",
+  "torch": "2.6.0+cu124",
+  "deepxde": "1.15.1",
+  "python": "3.13.0",
+  "cuda_visible_devices": "0"
+}

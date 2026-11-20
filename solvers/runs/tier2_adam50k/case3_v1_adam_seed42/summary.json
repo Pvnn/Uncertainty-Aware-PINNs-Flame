@@ -1,0 +1,77 @@
+{
+  "config": {
+    "adam_steps": 50000,
+    "adam_lr": 0.001,
+    "adam_decay": [
+      "step",
+      1000,
+      0.95
+    ],
+    "lbfgs_maxiter": 5000,
+    "lbfgs_iter_per_step": 50,
+    "lbfgs_fun_ratio": 2.0,
+    "lbfgs_maxcor": 100,
+    "lbfgs_maxls": 50,
+    "lbfgs_gtol": 1e-08,
+    "lbfgs_ftol": 0.0,
+    "display_every": 100
+  },
+  "adam": {
+    "steps": 50000,
+    "wall_s": 7828.0409961000005,
+    "pde_calls": 51002,
+    "step_at_end": 50000,
+    "loss_train": 0.049884930405683904,
+    "params": [
+      -0.1552412942558149,
+      0.8245244313942768
+    ]
+  },
+  "lbfgs": null,
+  "resampler_removed_for_lbfgs": false,
+  "final_params": [
+    -0.1552412942558149,
+    0.8245244313942768
+  ],
+  "param_columns": [
+    "pCurv",
+    "Ea1"
+  ],
+  "param_true": [
+    -13646.100527594539,
+    83680000.0
+  ],
+  "run_dir": "E:/Pvn/CS/Projects/Uncertainty-Aware PINNs for Trustworthy Flame Parameter Inference/solvers/runs/tier2_adam50k/case3_v1_adam_seed42/",
+  "checkpoint": "E:/Pvn/CS/Projects/Uncertainty-Aware PINNs for Trustworthy Flame Parameter Inference/solvers/runs/tier2_adam50k/case3_v1_adam_seed42/models\\final-50000.pt",
+  "inferred_params": {
+    "Lambda": {
+      "true": -13646.100527594539,
+      "inferred": -15524.129425581488,
+      "error_percent": 13.7624
+    },
+    "Ea_1": {
+      "true": 83680000.0,
+      "inferred": 82452443.13942768,
+      "error_percent": 1.467
+    }
+  },
+  "field_errors_l2re_pct": {
+    "u": 2.1715,
+    "V": 0.3263,
+    "T": 2.1483,
+    "Y_O2": 1.6618,
+    "Y_H2O": 2.448,
+    "Y_CH4": 2.032,
+    "Y_CO2": 2.9076,
+    "Y_N2": 0.0399,
+    "rho": 0.9486
+  },
+  "total_wall_s": 7888.2901502,
+  "pde_calls_total": 51002,
+  "git": {
+    "describe": "5db63ae",
+    "head": "5db63ae6546ffe376536afb472a6dd7228289cfc",
+    "branch": "feat/phase2-week1-fast-trainer"
+  },
+  "device": "NVIDIA GeForce RTX 4050 Laptop GPU"
+}

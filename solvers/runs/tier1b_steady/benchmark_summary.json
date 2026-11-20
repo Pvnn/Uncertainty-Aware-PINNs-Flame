@@ -1,0 +1,19 @@
+{
+  "warnings": [
+    "code was uncommitted (dirty) for: 4a2c308-dirty. Commit before quoting results.",
+    "case3/baseline: a single seed, so no variance estimate.",
+    "case3/v1_adam: a single seed, so no variance estimate."
+  ],
+  "groups": {
+    "case3/baseline": {
+      "ms_per_step": [
+        689.4753384000002
+      ]
+    },
+    "case3/v1_adam": {
+      "ms_per_step": [
+        167.2440629333335
+      ]
+    }
+  }
+}

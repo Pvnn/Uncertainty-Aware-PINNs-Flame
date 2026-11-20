@@ -1,0 +1,83 @@
+{
+  "config": {
+    "adam_steps": 30000,
+    "adam_lr": 0.001,
+    "adam_decay": [
+      "step",
+      1000,
+      0.95
+    ],
+    "lbfgs_maxiter": 5000,
+    "lbfgs_iter_per_step": 50,
+    "lbfgs_fun_ratio": 2.0,
+    "lbfgs_maxcor": 100,
+    "lbfgs_maxls": 50,
+    "lbfgs_gtol": 1e-08,
+    "lbfgs_ftol": 0.0,
+    "display_every": 100
+  },
+  "adam": {
+    "steps": 30000,
+    "wall_s": 459.7656413000004,
+    "pde_calls": 30602,
+    "step_at_end": 30000,
+    "loss_train": 0.008759370040837676,
+    "params": [
+      0.3358309821094234,
+      0.2583355646296201,
+      0.12227801551002522
+    ]
+  },
+  "lbfgs": null,
+  "resampler_removed_for_lbfgs": false,
+  "final_params": [
+    0.3358309821094234,
+    0.2583355646296201,
+    0.12227801551002522
+  ],
+  "param_columns": [
+    "sL",
+    "lam",
+    "Ea"
+  ],
+  "param_true": [
+    0.3435396153512045,
+    0.026,
+    121417.2
+  ],
+  "run_dir": "E:/Pvn/CS/Projects/Uncertainty-Aware PINNs for Trustworthy Flame Parameter Inference/solvers/runs/tier4_case1/case1_orig_adam_seed42/",
+  "checkpoint": "E:/Pvn/CS/Projects/Uncertainty-Aware PINNs for Trustworthy Flame Parameter Inference/solvers/runs/tier4_case1/case1_orig_adam_seed42/models\\final-30000.pt",
+  "inferred_params": {
+    "sL": {
+      "true": 0.3435396153512045,
+      "inferred": 0.3358309821094234,
+      "error_percent": 2.2439
+    },
+    "lambda": {
+      "true": 0.026,
+      "inferred": 0.02583355646296201,
+      "error_percent": 0.6402
+    },
+    "Ea": {
+      "true": 121417.2,
+      "inferred": 122278.01551002522,
+      "error_percent": 0.709
+    }
+  },
+  "field_errors_l2re_pct": {
+    "T": 0.4294,
+    "YF": 0.7897,
+    "u": 1.9571,
+    "rho": 1.2041,
+    "omega": 2.9756,
+    "p": 4.193
+  },
+  "total_wall_s": 463.5077130999998,
+  "pde_calls_total": 30602,
+  "git": {
+    "describe": "48f5a63",
+    "head": "48f5a635623fced7724e87a085687d3931703c44",
+    "branch": "feat/phase2-week1-fast-trainer"
+  },
+  "device": "NVIDIA GeForce RTX 4050 Laptop GPU"
+}
