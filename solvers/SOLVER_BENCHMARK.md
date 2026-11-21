@@ -432,6 +432,35 @@ Weights reached by `anneal-mean` at the end of the anchor's Adam phase (u, V, T,
 
 Data: `solvers/runs/tier13_queue/` (balance_mean, fixed1000: `generalization.json`; adam50k).
 
+## 5b-13. Tier 14: interval-method pilot (Case 1, 21 Nov 2026) and baseline seeds 43, 44
+
+**Phase 1 baseline, fixed pressure, 3 seeds (50,000 Adam steps; RTX 4050 Laptop):**
+
+| seed | Lambda error | E_a error | stage-2 wall-clock |
+|---|---|---|---|
+| 42 | 0.090 % | 0.678 % | 7.76 h |
+| 43 | 0.053 % | 0.658 % | 8.30 h |
+| 44 | 0.086 % | 0.665 % | 7.76 h |
+
+Against the hybrid (Tier 8, 3 seeds, 0.32-0.34 h each; mean errors 0.07 % / 0.84 %) the hybrid is 23-26x faster for +0.17 pp E_a; v1 + Adam 50k (3 seeds, 2.0-2.4 h, 0.05-0.14 % / 0.59-0.68 %) is 3.3-4x faster at equal accuracy. Speed table complete on 3 seeds for every method.
+
+**Interval-method pilot (decides how ensemble members get different data; plan gate D3).** Case 1, configuration Gaussian 5 %, 25 sensors. Anchor: seed 0 file (the library's own file), 30,000 Adam steps. 20 cases (data seeds 1-20, `solvers/draws.py`), K = 8 warm members each (2,000 Adam steps at lr 3e-4), three ways to give members different data: `boot` (sensors resampled with replacement), `param` (stored-sigma noise redrawn), `init` (same data; only the member seed differs). Truth = the reference parameters. Records: `solvers/runs/pilot_interval_records/`. CPU, 3 processes in parallel: a member takes 54-57 s (34 s alone).
+
+| method | parameter | rmse of ensemble mean / mean member sd | 90 % / 95 % raw coverage (t, K=8) | mean-error bias |
+|---|---|---|---|---|
+| boot | sL | 0.96 | 0.95 / 0.95 | +0.05 % |
+| boot | lambda | 0.97 | 0.80 / 0.90 | -4.3 % |
+| boot | E_a | 0.94 | 0.75 / 0.85 | -0.8 % |
+| param | sL | 1.15 | 0.90 / 0.95 | +0.01 % |
+| param | lambda | 0.84 | 0.80 / 0.90 | -3.7 % |
+| param | E_a | 0.93 | 0.85 / 0.85 | -0.6 % |
+| init | all | 590-5500 | 0.00 / 0.00 | |
+
+* **`init` collapses completely on Case 1:** the members have fixed (Hammersley) collocation points and start from one anchor, so with identical data they converge to the same values (sd 0.00 %). Tier 12's near-collapse on Case 3 (sd 0.1-0.2 %) is the same effect. Sharing the data across members gives no uncertainty.
+* **`boot` and `param` give a correctly scaled spread:** rmse of the ensemble mean divided by the mean member sd is 0.84-1.15 for both. Raw coverage with the t quantile is 0.85-0.95 at the 95 % level (n = 20 cases, so +/- 0.1 binomial uncertainty), slightly low for lambda and E_a.
+* **Spread does not rank the cases.** Spearman correlation between a case's member sd and its absolute error is +0.07 / +0.08 (boot, lambda / E_a) and +0.25 (sL), with n = 20 and a standard error of about 0.23, so we cannot tell it from zero. The spread is useful as a scale, not as a per-case difficulty indicator. A normalised conformal score is accordingly not better than the absolute one here: leave-one-out 95 % conformal widths relative to the true value are 6.6 / 50.7 / 8.4 % (absolute, boot: sL / lambda / E_a) against 7.3 / 234 / 17.0 % (normalised), with coverage 0.95 in both; the raw t interval is 6.6 / 59.9 / 9.5 %.
+* **Decision D3: use `boot`** (closest to nominal coverage, no need for the stored sigma; ties with `param` are decided by simplicity). Lambda is poorly identified at 5 % noise (rmse 13.8 %), which is why its interval is wide whatever the method. The weak spread-error correlation does not trigger the plan's "conformalised point estimates" fallback yet, because n = 20 cannot establish it; the 40-case Tier A runs will.
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
