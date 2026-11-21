@@ -98,6 +98,7 @@ class FastPinnConfig:
     resample_period: int = 10
     loss_balance: Optional[str] = None  # None (fixed weights 1 / 100), "anneal" (Wang et al. 2021, max/mean) or "anneal-mean" (case3 only)
     data_weight: float = 100.0         # case3: fixed weight of the observation terms (PDE terms are 1); start value when balancing
+    dropout: float = 0.0               # MC-dropout baseline: dropout rate on the last hidden layer's features (0 = off); see solvers/mc_dropout.py
     balance_period: int = 100
     balance_alpha: float = 0.9
     balance_wmax: float = 1e4
@@ -294,6 +295,9 @@ def run(cfg: FastPinnConfig, return_built: bool = False):
     run_dir = _make_run_dir(cfg)
     counter = EvalCounter()
     built = (_build_case3 if cfg.case == "case3" else _build_case1)(cfg, run_dir, counter)
+    if cfg.dropout > 0:
+        from solvers.mc_dropout import install_dropout
+        install_dropout(built.net, cfg.dropout)
     args, case, net, model = built.args, built.case, built.net, built.model
 
     run_config = {"config": _json_safe(cfg), "git": _git_info(), **_device_info(),
@@ -430,6 +434,7 @@ def main(argv=None):
     p.add_argument("--balance", default=None, choices=["anneal", "anneal-mean"],
                    help="case3: gradient-statistics loss balancing during Adam (Wang et al. 2021); L-BFGS then runs with the final weights")
     p.add_argument("--data-weight", type=float, default=100.0, help="case3: fixed weight of the observation terms (default 100, the Phase 1 value)")
+    p.add_argument("--dropout", type=float, default=0.0, help="MC-dropout baseline: dropout rate on the last hidden layer (see solvers/mc_dropout.py)")
     p.add_argument("--balance-period", type=int, default=100)
     p.add_argument("--balance-alpha", type=float, default=0.9)
     p.add_argument("--plots", action="store_true")
@@ -448,7 +453,7 @@ def main(argv=None):
     cfg = FastPinnConfig(case=a.case, observation_hook=hook, engine=a.engine, optimizer=a.optimizer, seed=a.seed, out_root=a.out_root,
                          tag=a.tag, n_iter=a.n_iter, stage1_steps=a.stage1_steps, plots=a.plots, n_domain=a.n_domain,
                          init_from=a.init_from, save_better=a.save_better, loss_balance=a.balance,
-                         data_weight=a.data_weight, balance_period=a.balance_period, balance_alpha=a.balance_alpha, noise_level=a.noise_level, n_ob=a.n_ob, fix_pressure=not a.legacy_pressure,
+                         data_weight=a.data_weight, dropout=a.dropout, balance_period=a.balance_period, balance_alpha=a.balance_alpha, noise_level=a.noise_level, n_ob=a.n_ob, fix_pressure=not a.legacy_pressure,
                          hybrid=HybridConfig(adam_steps=a.adam_steps, adam_lr=a.adam_lr, lbfgs_maxiter=a.lbfgs_maxiter,
                                              lbfgs_iter_per_step=a.iter_per_step))
     s = run(cfg)
