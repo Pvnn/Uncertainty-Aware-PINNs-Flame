@@ -411,6 +411,27 @@ Findings:
 
 Data and runs: `solvers/runs/tier12_case3_pilot/` (generalization.json, STATUS.txt, run_tier12.ps1).
 
+## 5b-12. Tier 13: loss-balancing pilots and speed-table seeds (20-21 Nov 2026, code `c06e8c9`, RTX 4050 Laptop)
+
+Protocol = Tier 12: Case 3, `case3_gaussian_n02_obs16.npz`, anchor seed 42 from scratch (500 Adam + L-BFGS up to 5,000) plus 8 warm members (seeds 301-308; 200 Adam at lr 3e-4 + L-BFGS up to 1,000). Only the data-term weights differ. Baseline row = Tier 12 (data weight 100).
+
+| variant | anchor Lambda / Ea error | members: Lambda error mean (range) | members: Ea error mean (range) | member sd Lambda / Ea | worst unseen-field L2RE | fresh/train PDE ratio |
+|---|---|---|---|---|---|---|
+| fixed 100 (Tier 12) | 0.08 / 0.50 % | 0.13 (0.03-0.21) % | 0.60 (0.24-0.90) % | 0.10 / 0.20 % | 3.3-3.5 % | 0.99-1.55 (anchor 1.20) |
+| `anneal-mean` (period 50, alpha 0.9, cap 1e4) | 0.28 / 1.37 % | 0.38 (0.20-0.61) % | 1.13 (0.95-1.40) % | 0.14 / 0.16 % | 3.7-3.9 % | 0.95-1.37 (anchor 1.23) |
+| fixed 1000 | 0.47 / 0.21 % | 0.19 (0.01-0.34) % | 0.33 (0.05-0.63) % | 0.14 / 0.19 % | 3.9-4.0 % | 0.91-1.37 (anchor 4.26) |
+
+Weights reached by `anneal-mean` at the end of the anchor's Adam phase (u, V, T, O2, H2O, CH4, CO2, N2): 215, 2201, 79, 176, 249, 332, 367, 490. Wall-clock per member and per anchor is unchanged (210 s, 1,031 s).
+
+**Decision D1: keep the fixed weight 100.** Gate rule: adopt only if the mean E_a error improves by more than the member-to-member spread (0.2 pp) and Lambda and the field error do not get worse.
+* `anneal-mean` is worse on every measure (E_a 1.13 vs 0.60 %, Lambda 0.38 vs 0.13 %, fields 3.7-3.9 vs 3.3 %). Its largest weight went to V (2,201).
+* Fixed 1000 lowers the mean E_a error by 0.27 pp, but Lambda gets worse (0.19 vs 0.13 %), the field error against the 4,001-point Cantera solution gets worse (3.9-4.0 vs 3.3-3.5 %), and the anchor's fresh-point residual is 4.3 times its training residual: heavier data weights fit the noise in the 16 sensors. One noisy dataset cannot tell a better E_a from a noise-aligned one, so this is not adopted.
+* Caveats: single noise draw; only `anneal-mean` with this period and alpha; the paper's max rule was not run because the CPU preview showed it saturates at the cap. Reported as a null result.
+
+**Speed-table seeds (v1 + Adam, 50,000 steps):** seed 42 Lambda 0.133 % / E_a 0.618 % (2.39 h, ran while another job used the CPU), seed 43 0.136 % / 0.589 % (1.97 h), seed 44 0.052 % / 0.677 % (1.98 h). The Phase 1 baseline seeds 43 and 44 are still running.
+
+Data: `solvers/runs/tier13_queue/` (balance_mean, fixed1000: `generalization.json`; adam50k).
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
