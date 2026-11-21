@@ -84,6 +84,10 @@ class RunEnsemble(unittest.TestCase):
             with open(os.path.join(tmp, "rec", "unit", "G5-25.csv"), newline="") as fh:
                 got = list(csv.DictReader(fh))
             self.assertEqual(len(got), 2)
+            ensemble.run_ensemble("case1", f, "boot", 2, ck, os.path.join(tmp, "ens"), "unit", "G5-25",
+                                  records_dir=os.path.join(tmp, "rec"), recipe={"n_iter": 2})  # re-run: no duplicate rows
+            with open(os.path.join(tmp, "rec", "unit", "G5-25.csv"), newline="") as fh:
+                self.assertEqual(len(list(csv.DictReader(fh))), 2)
             self.assertEqual(list(got[0].keys()), ensemble.COLUMNS)
             self.assertEqual(got[0]["data_seed"], "1")
             self.assertEqual(got[0]["method"], "boot")

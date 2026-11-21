@@ -104,6 +104,15 @@ def run_ensemble(case, data_file, method, k, anchor, out_root, study, config_id,
     os.makedirs(os.path.join(records_dir, study), exist_ok=True)
     rec_path = os.path.join(records_dir, study, f"{config_id}.csv")
     new = not os.path.exists(rec_path)
+    if not new:  # re-running a case (e.g. after an interruption) replaces its earlier rows instead of duplicating them
+        with open(rec_path, newline="") as f:
+            old = list(csv.DictReader(f))
+        keep = [r for r in old if not (r["data_seed"] == str(data_seed) and r["method"] == method)]
+        if len(keep) != len(old):
+            with open(rec_path, "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=COLUMNS, lineterminator="\n")
+                w.writeheader()
+                w.writerows(keep)
     true = meta.get("true_params", {})
     true_row = {"true_sL": true.get("sL", ""), "true_lam": true.get("lam", ""), "true_Ea": true.get("Ea", ""),
                 "true_pCurv": true.get("pCurv", "")}
