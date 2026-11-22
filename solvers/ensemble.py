@@ -38,7 +38,7 @@ COLUMNS = ["study", "case", "config_id", "noise_type", "noise_level", "n_obs", "
 # Member recipes (Tier 5 / Tier 12): Case 1 "warm B" = 2,000 Adam steps at lr 3e-4; Case 3 = 200 Adam + L-BFGS up to 1,000.
 RECIPES = {
     "case1": dict(engine="orig", optimizer="adam", n_iter=2000, adam_lr=3e-4),
-    "case3": dict(engine="v1", optimizer="hybrid", adam_steps=200, lbfgs_maxiter=1000, adam_lr=3e-4, n_domain=1000),
+    "case3": dict(engine="v1", optimizer="hybrid", adam_steps=200, lbfgs_maxiter=1000, adam_lr=3e-4, n_domain=1000, fresh_guard=True),
 }
 
 
@@ -126,7 +126,7 @@ def run_ensemble(case, data_file, method, k, anchor, out_root, study, config_id,
             cfg = FastPinnConfig(engine=rec["engine"], optimizer=rec["optimizer"], n_iter=rec["n_iter"],
                                  hybrid=HybridConfig(adam_lr=rec["adam_lr"]), **kw)
         else:
-            extra = {}
+            extra = {"fresh_guard": rec.get("fresh_guard", False)}
             if balance:
                 extra.update(loss_balance=balance, balance_period=50)
             if data_weight:

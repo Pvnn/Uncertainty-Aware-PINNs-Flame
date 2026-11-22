@@ -13,17 +13,13 @@ $cfgs = @(
   @{id="C3-G10-50"; noise="gaussian"; level="0.10"; n="50"; file="data\noisy\case3\case3_gaussian_n10_obs50.npz"},
   @{id="C3-L5-25";  noise="laplace";  level="0.05"; n="25"; file="data\noisy\case3\case3_laplace_n05_obs25.npz"}
 )
-# anchors: from scratch on the official (seed 0) file, same recipe as Tier 12 (G2-16 reuses the Tier 12 anchor)
-foreach ($c in $cfgs) {
-    $out = "$g\anchors\$($c.id)"
-    if ($c.id -eq "C3-G2-16") { continue }
-    if (Get-ChildItem "$out\case3_v1_hybrid_seed42_anchor*\models\final-*.pt" -ErrorAction SilentlyContinue) { continue }
-    python solvers/fast_pinn.py --case case3 --engine v1 --optimizer hybrid --n-domain 1000 --seed 42 --adam-steps 500 --lbfgs-maxiter 5000 --iter-per-step 50 --data-file $c.file --out-root $out --tag anchor 2>&1 | Out-File "$g\logs\anchor_$($c.id).log"
-    Mark "anchor_$($c.id)"
-}
+# anchors: guarded anchors trained by run_guard_anchors.ps1 (the G5-25 one comes from solvers/runs/guard_test)
 function Anchor-Path($id) {
-    if ($id -eq "C3-G2-16") { return "solvers/runs/tier12_case3_pilot/case3_v1_hybrid_seed42_anchor/models/final-*.pt" }
-    return "solvers/runs/case3_grid/anchors/$id/case3_v1_hybrid_seed42_anchor/models/final-*.pt"
+    if ($id -eq "C3-G5-25") { return "solvers/runs/guard_test/G5-25/case3_v1_hybrid_seed42_guard/models/final-*.pt" }
+    return "solvers/runs/case3_grid/anchors_guard/$id/case3_v1_hybrid_seed42_guard/models/final-*.pt"
+}
+foreach ($c in $cfgs) {
+    if (-not (Get-ChildItem (Anchor-Path $c.id) -ErrorAction SilentlyContinue)) { "FAILED missing guarded anchor $($c.id)" | Out-File $st -Append -Encoding ascii; exit 1 }
 }
 # coverage grid: pass 1 = cases 1-20 of every configuration, pass 2 = cases 21-40 (resumable; a re-run replaces a case's rows)
 foreach ($pass in @(@(1,20), @(21,40))) {
