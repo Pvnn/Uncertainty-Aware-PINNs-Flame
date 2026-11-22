@@ -461,6 +461,30 @@ Against the hybrid (Tier 8, 3 seeds, 0.32-0.34 h each; mean errors 0.07 % / 0.84
 * **Spread does not rank the cases.** Spearman correlation between a case's member sd and its absolute error is +0.07 / +0.08 (boot, lambda / E_a) and +0.25 (sL), with n = 20 and a standard error of about 0.23, so we cannot tell it from zero. The spread is useful as a scale, not as a per-case difficulty indicator. A normalised conformal score is accordingly not better than the absolute one here: leave-one-out 95 % conformal widths relative to the true value are 6.6 / 50.7 / 8.4 % (absolute, boot: sL / lambda / E_a) against 7.3 / 234 / 17.0 % (normalised), with coverage 0.95 in both; the raw t interval is 6.6 / 59.9 / 9.5 %.
 * **Decision D3: use `boot`** (closest to nominal coverage, no need for the stored sigma; ties with `param` are decided by simplicity). Lambda is poorly identified at 5 % noise (rmse 13.8 %), which is why its interval is wide whatever the method. The weak spread-error correlation does not trigger the plan's "conformalised point estimates" fallback yet, because n = 20 cannot establish it; the 40-case Tier A runs will.
 
+## 5b-14. Tier 15: noisy Case 3 anchors overfit the frozen points; the fresh-point guard (21-22 Nov 2026, RTX 4050 Laptop)
+
+Anchors for the coverage grid (seed 42, from scratch, 500 Adam + L-BFGS up to 5,000, 1,000 frozen points) on the official Module 1 files:
+
+| anchor | Lambda / E_a error | fresh-point PDE loss / train loss | worst unseen-field L2RE |
+|---|---|---|---|
+| Gaussian 2 %, 16 sensors (Tier 12) | 0.08 / 0.50 % | 1.2 | 3.3 % |
+| Gaussian 5 %, 25 sensors | 0.49 / 5.9 % | 1.0e6 | 6.9 % |
+| Gaussian 10 %, 50 sensors | 1.4 / 5.1 % | 1.6e7 | 14.3 % |
+| Laplace 5 %, 25 sensors | 1.9 / 1.4 % | 8.7e3 | 5.1 % |
+
+At the end of the Adam phase the fresh-point loss of these anchors is moderate (3.8-7.8, measured at step 500); it explodes during L-BFGS on the frozen points, the same mechanism as the long noise-free run of Tier 3, now reached within 5,000 iterations because the noisy data are fitted harder. Warm members inherit it, so these anchors cannot start the grid unguarded.
+
+**Fresh-point guard** (`solvers/fresh_guard.py`, `--fresh-guard`): during L-BFGS the objective on 1,000 points that are not training points (PDE residual + data terms, DeepXDE's `loss_test`) is logged at every outer step (50 iterations); L-BFGS stops when it stays above 3 times its best for 3 steps and the best state (weights and inferred parameters) is restored.
+
+Gaussian 5 %, 25 sensors with the guard: best validation at step 1,250, stopped at step 2,500 (L-BFGS 2,000 iterations instead of 5,000), 10.6 min instead of 23 min. The validation objective is flat (11.1-12.0) from step 550 to 1,600 and then rises to 45 by 2,500 while the train loss keeps falling.
+
+| Gaussian 5 %, 25 sensors | Lambda / E_a error | fresh/train ratio | worst unseen-field L2RE | time |
+|---|---|---|---|---|
+| unguarded (5,000 L-BFGS iterations) | 0.49 / 5.9 % | 1.0e6 | 6.9 % | 23 min |
+| guarded | 1.59 / 4.99 % | 1.3 | 5.4 % | 10.6 min |
+
+The guard restores generalisation (ratio 1.3), lowers the field error and halves the cost. It does not improve the parameters: the errors of 1.6 % and 5 % are of the size expected from this one noisy draw (Case 1 shows Lambda errors of 10-14 % at 5 % noise), and the unguarded Lambda of 0.49 % was luck of an overfitted model. A clean-sensor control on the same sensors would show how much of this is noise; not yet run.
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,

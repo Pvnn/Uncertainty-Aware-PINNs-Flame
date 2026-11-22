@@ -1,0 +1,9 @@
+started 11/21/2026 20:56:07 git f353054-dirty
+FAILED anchor_C3-G5-25 (no checkpoint) 11-21 20:59:34
+note: first launch stopped at the user request (anchors only); its C3-G5-25 anchor crashed when its parent script was stopped; anchors restarted 11-21 20:59
+FAILED anchor_C3-G5-25 1 11-21 21:00:03
+FAILED anchor_C3-G5-25 1 11-21 21:00:41
+ok anchor_C3-G5-25 11-21 21:25:02
+ok anchor_C3-G10-50 11-21 21:48:01
+ok anchor_C3-L5-25 11-21 22:11:27
+ANCHORS DONE 11/21/2026 22:11:27
