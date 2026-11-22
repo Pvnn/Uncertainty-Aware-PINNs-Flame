@@ -7,3 +7,9 @@ ok anchor_C3-G5-25 11-21 21:25:02
 ok anchor_C3-G10-50 11-21 21:48:01
 ok anchor_C3-L5-25 11-21 22:11:27
 ANCHORS DONE 11/21/2026 22:11:27
+guard anchors started 11/22/2026 09:38:47 git cbc05e4-dirty
+ok guard_anchor_C3-G10-50 11-22 09:44:39
+ok guard_anchor_C3-L5-25 11-22 10:00:29
+ok guard_anchor_C3-G2-16 11-22 10:20:06
+ok control_clean_C3-G5-25 11-22 10:43:16
+GUARD ANCHORS DONE 11/22/2026 10:43:16

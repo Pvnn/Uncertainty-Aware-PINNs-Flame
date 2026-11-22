@@ -483,7 +483,18 @@ Gaussian 5 %, 25 sensors with the guard: best validation at step 1,250, stopped 
 | unguarded (5,000 L-BFGS iterations) | 0.49 / 5.9 % | 1.0e6 | 6.9 % | 23 min |
 | guarded | 1.59 / 4.99 % | 1.3 | 5.4 % | 10.6 min |
 
-The guard restores generalisation (ratio 1.3), lowers the field error and halves the cost. It does not improve the parameters: the errors of 1.6 % and 5 % are of the size expected from this one noisy draw (Case 1 shows Lambda errors of 10-14 % at 5 % noise), and the unguarded Lambda of 0.49 % was luck of an overfitted model. A clean-sensor control on the same sensors would show how much of this is noise; not yet run.
+The guard restores generalisation (ratio 1.3), lowers the field error and halves the cost. It does not improve the parameters: the errors of 1.6 % and 5 % are of the size expected from this one noisy draw (Case 1 shows Lambda errors of 10-14 % at 5 % noise), and the unguarded Lambda of 0.49 % was luck of an overfitted model. 
+**All four anchors guarded, plus the clean-sensor control** (22 Nov 2026; same recipe, seed 42; `solvers/runs/case3_grid/run_guard_anchors.ps1`):
+
+| anchor | Lambda / E_a error | guard (best validation step, stop step) | best fresh-point objective | time |
+|---|---|---|---|---|
+| Gaussian 2 %, 16 sensors | 0.07 / 0.51 % | 4,050, never stopped | 1.36 | 19.6 min |
+| Gaussian 5 %, 25 sensors | 1.59 / 4.99 % | 1,250, 2,500 | 11.1 | 10.6 min |
+| Gaussian 10 %, 50 sensors | 5.30 / 1.44 % | 850, 1,750 | 42.9 | 5.8 min |
+| Laplace 5 %, 25 sensors | 0.38 / 1.30 % | 1,850, 4,800 | 9.9 | 15.7 min |
+| control: Gaussian 5 % sensors, noise-free values | 0.04 / 0.77 % | 5,200, never stopped | 0.019 | 23.1 min |
+
+Reading: (i) the control uses the same 25 sensors and recipe as the Gaussian 5 % anchor and recovers Lambda to 0.04 % and E_a to 0.77 %, so the 1.6 % / 5 % errors of the noisy anchor come from the sensor noise, not from the optimiser; its fresh-point objective is about 500 times lower (0.019 vs 11), which is the noise floor of the data term. (ii) A single anchor's error is one noise draw: Gaussian 10 % with 50 sensors has a larger Lambda error (5.3 %) than the 5 % / 25-sensor case, so accuracy must be judged over many draws (the coverage grid). (iii) The Gaussian 2 % anchor never triggered the guard and ran all 5,000 L-BFGS iterations (about 2x the earlier time estimate). Fresh/train ratios and unseen-field L2RE were not recomputed for the new anchors (only the guard's validation objective is reported). Ensemble members for the grid use the same guard (`ensemble.RECIPES["case3"]`, `fresh_guard=True`).
 
 ## 5c. Interface requests and open items for teammates
 
