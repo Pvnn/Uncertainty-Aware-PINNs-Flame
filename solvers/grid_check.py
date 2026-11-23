@@ -19,7 +19,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from calibration.conformal import SplitConformal, conformal_quantile  # noqa: E402
 
-PARAMS = {"Lambda": ("pCurv_est", "true_pCurv"), "E_a": ("Ea_est", "true_Ea")}
+PARAMS = {"Lambda": ("pCurv_est", "true_pCurv"), "E_a": ("Ea_est", "true_Ea")}  # Case 3
+PARAMS_CASE1 = {"s_L": ("sL_est", "true_sL"), "lambda": ("lam_est", "true_lam"), "E_a": ("Ea_est", "true_Ea")}
 LEVELS = (0.5, 0.8, 0.9, 0.95)
 
 
@@ -158,6 +159,9 @@ def k_sensitivity(by, e, t, K_list=(4, 6, 8)):
 def main():
     path = sys.argv[1]
     rows, by = load(path)
+    global PARAMS
+    if rows[0]["case"] == "case1":
+        PARAMS = PARAMS_CASE1
     integrity(rows, by)
     rng = np.random.default_rng(0)
     for p, (e, t) in PARAMS.items():
