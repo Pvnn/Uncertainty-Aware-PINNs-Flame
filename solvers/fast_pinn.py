@@ -102,6 +102,11 @@ class FastPinnConfig:
     guard_factor: float = 3.0
     guard_patience: int = 3
     dropout: float = 0.0               # MC-dropout baseline: dropout rate on the last hidden layer's features (0 = off); see solvers/mc_dropout.py
+    adaptive: Optional[str] = None     # case3 Adam phase: residual-adaptive collocation, "rar" or "rad" (solvers/adaptive_points.py); None = off
+    adaptive_period: int = 100
+    adaptive_cand: int = 5000
+    adaptive_add: int = 50
+    adaptive_max: int = 500
     balance_period: int = 100
     balance_alpha: float = 0.9
     balance_wmax: float = 1e4
@@ -333,6 +338,14 @@ def run(cfg: FastPinnConfig, return_built: bool = False):
         from solvers.fresh_guard import FreshPointGuard
         guard = FreshPointGuard(built.ext_vars, cfg.guard_factor, cfg.guard_patience, history_path=run_dir + "fresh_guard.csv")
         callbacks.append(guard)
+    adaptive = None
+    if cfg.adaptive:
+        if cfg.case != "case3":
+            raise ValueError("adaptive collocation is implemented for case3 only")
+        from solvers.adaptive_points import AdaptivePoints
+        adaptive = AdaptivePoints(cfg.adaptive, period=cfg.adaptive_period, n_cand=cfg.adaptive_cand, n_add=cfg.adaptive_add,
+                                  max_anchors=cfg.adaptive_max, seed=cfg.seed, history_path=run_dir + "adaptive_points.csv")
+        callbacks.append(adaptive)
     balancer = None
     if cfg.loss_balance:
         if cfg.case != "case3" or cfg.loss_balance not in ("anneal", "anneal-mean"):
@@ -366,6 +379,8 @@ def run(cfg: FastPinnConfig, return_built: bool = False):
     progress.save(run_dir + "progress.csv")
     if guard is not None:
         summary["fresh_guard"] = guard.summary()
+    if adaptive is not None:
+        summary["adaptive"] = adaptive.summary()
     if balancer is not None:
         with open(run_dir + "loss_weights_final.json", "w") as f:
             json.dump([float(w) for w in built.loss_weights], f)
@@ -450,6 +465,12 @@ def main(argv=None):
     p.add_argument("--guard-factor", type=float, default=3.0)
     p.add_argument("--guard-patience", type=int, default=3)
     p.add_argument("--dropout", type=float, default=0.0, help="MC-dropout baseline: dropout rate on the last hidden layer (see solvers/mc_dropout.py)")
+    p.add_argument("--adaptive", default=None, choices=["rar", "rad"],
+                   help="case3: residual-adaptive collocation during Adam (RAR: Lu et al. 2021; RAD: Wu et al. 2023); anchors are kept for L-BFGS")
+    p.add_argument("--adaptive-period", type=int, default=100)
+    p.add_argument("--adaptive-cand", type=int, default=5000)
+    p.add_argument("--adaptive-add", type=int, default=50)
+    p.add_argument("--adaptive-max", type=int, default=500)
     p.add_argument("--balance-period", type=int, default=100)
     p.add_argument("--balance-alpha", type=float, default=0.9)
     p.add_argument("--plots", action="store_true")
@@ -468,7 +489,7 @@ def main(argv=None):
     cfg = FastPinnConfig(case=a.case, observation_hook=hook, engine=a.engine, optimizer=a.optimizer, seed=a.seed, out_root=a.out_root,
                          tag=a.tag, n_iter=a.n_iter, stage1_steps=a.stage1_steps, plots=a.plots, n_domain=a.n_domain,
                          init_from=a.init_from, save_better=a.save_better, loss_balance=a.balance,
-                         data_weight=a.data_weight, dropout=a.dropout, fresh_guard=a.fresh_guard, guard_factor=a.guard_factor, guard_patience=a.guard_patience, balance_period=a.balance_period, balance_alpha=a.balance_alpha, noise_level=a.noise_level, n_ob=a.n_ob, fix_pressure=not a.legacy_pressure,
+                         data_weight=a.data_weight, dropout=a.dropout, fresh_guard=a.fresh_guard, guard_factor=a.guard_factor, guard_patience=a.guard_patience, balance_period=a.balance_period, balance_alpha=a.balance_alpha, adaptive=a.adaptive, adaptive_period=a.adaptive_period, adaptive_cand=a.adaptive_cand, adaptive_add=a.adaptive_add, adaptive_max=a.adaptive_max, noise_level=a.noise_level, n_ob=a.n_ob, fix_pressure=not a.legacy_pressure,
                          hybrid=HybridConfig(adam_steps=a.adam_steps, adam_lr=a.adam_lr, lbfgs_maxiter=a.lbfgs_maxiter,
                                              lbfgs_iter_per_step=a.iter_per_step))
     s = run(cfg)
