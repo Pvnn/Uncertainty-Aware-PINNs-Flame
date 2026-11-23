@@ -496,6 +496,35 @@ The guard restores generalisation (ratio 1.3), lowers the field error and halves
 
 Reading: (i) the control uses the same 25 sensors and recipe as the Gaussian 5 % anchor and recovers Lambda to 0.04 % and E_a to 0.77 %, so the 1.6 % / 5 % errors of the noisy anchor come from the sensor noise, not from the optimiser; its fresh-point objective is about 500 times lower (0.019 vs 11), which is the noise floor of the data term. (ii) A single anchor's error is one noise draw: Gaussian 10 % with 50 sensors has a larger Lambda error (5.3 %) than the 5 % / 25-sensor case, so accuracy must be judged over many draws (the coverage grid). (iii) The Gaussian 2 % anchor never triggered the guard and ran all 5,000 L-BFGS iterations (about 2x the earlier time estimate). Fresh/train ratios and unseen-field L2RE were not recomputed for the new anchors (only the guard's validation objective is reported). Ensemble members for the grid use the same guard (`ensemble.RECIPES["case3"]`, `fresh_guard=True`).
 
+## 5b-15. Tier 16: coverage grids, Case 1 (four configurations) and Case 3 (configuration G5-25) (22-23 Nov 2026)
+
+Protocol. One configuration = (noise type, noise level, N_obs). One case = one independent noisy dataset (`data_seed` 1-20; seed 0 is the official file and is reserved for the anchor, so no case is seen by its anchor). Per configuration one anchor trained from scratch on the seed-0 file; per case 8 warm-started members (`--method boot`: each member sees the sensors resampled with replacement), K = 8. Case 1: CPU, anchor 30,000 Adam steps, members 2,000 Adam steps (about 60 s each with four jobs in parallel). Case 3: GPU, guarded anchor and guarded members (Tier 15), members 200 Adam + L-BFGS up to 1,000 (4.7 min each). Records: `data/records/case1_grid/`, `data/records/case3_grid/`; analysis: `solvers/grid_check.py` (uses `calibration/conformal.py`). Unit of analysis = one case; the case estimate is the mean of its members. 20 cases per configuration, so every coverage figure has a 95 % interval of about +-20 points.
+
+Error of the ensemble mean (mean absolute, % of true) and 90 % absolute split-conformal interval width (% of true, leave-one-out, 19 calibration cases):
+
+| config | s_L err / width | lambda err / width | E_a err / width |
+|---|---|---|---|
+| Case 1 G2-50 | 0.29 / 1.8 | 2.8 / 9.8 | 0.41 / 1.8 |
+| Case 1 G2-25 | 0.36 / 1.5 | 4.6 / 19 | 0.75 / 2.7 |
+| Case 1 G5-50 | 0.88 / 3.6 | 5.8 / 26 | 0.76 / 4.1 |
+| Case 1 G5-25 | 1.18 / 4.4 | 11.8 / 46 | 1.82 / 7.8 |
+
+| config | Lambda err / width | E_a err / width |
+|---|---|---|
+| Case 3 G5-25 (guarded) | 1.83 / 8.0 | 2.33 / 9.8 |
+
+Findings.
+1. Conformal calibration gives the nominal coverage in all 14 configuration-parameter combinations (leave-one-out 0.90 at alpha 0.10, 0.95 at alpha 0.05; 50/50 splits 0.91 +- 0.12 at 0.10). This is largely guaranteed by the method; it shows that records and calibration code fit together.
+2. Raw ensemble intervals (mean +- 1.645 sd of the members) cover 75-90 % at the 90 % level for Case 1 and 80 % (Lambda), 70 % (E_a) for Case 3 G5-25. All Case 1 values are within the 20-case uncertainty of 90 %; Case 3 E_a is below nominal beyond it (Wilson 95 % interval 0.48-0.85), because its residuals are heavy-tailed (sd of standardised residual 2.05, largest 6.0). The ratio RMS(error)/RMS(spread) is 0.79-1.42: the spread has the right size on average.
+3. The spread does not say which cases are worse: Spearman(sd, |error|) is between -0.47 and +0.31 over the 14 configuration-parameter sets with no significant positive value (one significant negative, Case 1 G2-50 s_L, p = 0.03, one of 14 tests). Normalised conformal scores (error / spread) are therefore no tighter than absolute ones and are wider in nearly all cases (for example Case 1 G5-25 Lambda: 81 % vs 46 %). Use absolute scores.
+4. Noise and data shortage are separable on this grid: at fixed noise, 25 -> 50 sensors roughly halves the Lambda error and interval width (G5: 46 -> 26 %; G2: 19 -> 10 %); at fixed sensors, 5 % -> 2 % noise does about the same.
+5. Lambda is the weakly identified parameter: at G5-25 mean error 11.8 %, max 25 %, standardised residual sd 2.4 (largest 9.3); s_L and E_a are within 0.3-2.3 % everywhere.
+6. K barely matters: subsampling the first 4, 6, 8 members changes mean error by under 0.2 points and raw coverage by 5-15 points (noise-level).
+
+7. A fit-quality score does not rescue the normalised intervals (`solvers/residual_score.py`, Case 1, no new runs): the case score is the mean over members of the final training objective (PDE + data misfit). Spearman(score, |error|) over the 12 configuration-parameter sets is between -0.52 and +0.32, none significantly positive (one significant negative, G5-50 s_L, -0.52, p = 0.02, one of 12), and score-normalised conformal intervals are as wide as or wider than absolute ones in 9 of 12 sets at alpha 0.10 (narrower by up to 10 % in the other 3 sets, for example Lambda G2-25 17.7 vs 19.3 %, s_L G2-50 1.42 vs 1.75 %). The final objective measures mainly the noise floor of the data term, which differs between configurations, not the parameter error of one case. Neither the member spread nor the final fit loss says which case is worse; calibrated absolute intervals remain the result.
+
+Not shown here (open): from-scratch independent ensemble on the same cases (Tier 17, running), Case 3 configurations G2-16, G10-50, L5-25 (running), Laplace noise on Case 1, comparison with a classical reference.
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
