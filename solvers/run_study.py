@@ -25,14 +25,15 @@ def main():
     ap.add_argument("--seeds", type=int, nargs=2, metavar=("FIRST", "LAST"), required=True)
     ap.add_argument("--method", choices=ensemble.METHODS, default="boot")
     ap.add_argument("--k", type=int, default=8)
-    ap.add_argument("--anchor", required=True)
+    ap.add_argument("--anchor", default=None, help="anchor checkpoint (glob); not used with --scratch")
+    ap.add_argument("--scratch", action="store_true", help="independent baseline: members train from scratch (Case 1)")
     ap.add_argument("--study", required=True)
     ap.add_argument("--config-id", required=True)
     ap.add_argument("--draws-dir", default=os.path.join(ROOT, "data", "draws"))
     ap.add_argument("--out-root", default=os.path.join(ROOT, "solvers", "runs", "ensembles"))
     ap.add_argument("--records", default=None)
     a = ap.parse_args()
-    anchors = sorted(glob.glob(a.anchor))
+    anchors = [None] if a.scratch else sorted(glob.glob(a.anchor or ""))
     if not anchors:
         raise SystemExit(f"no anchor checkpoint matches {a.anchor}")
     out_root = os.path.join(a.out_root, a.study, a.config_id)
@@ -42,7 +43,7 @@ def main():
         if os.path.exists(os.path.join(out_root, cid, "ensemble.json")):
             print("skip", cid, flush=True)
             continue
-        rows, agg = ensemble.run_ensemble(a.case, f, a.method, a.k, anchors[-1], out_root, a.study, a.config_id, cid, a.records)
+        rows, agg = ensemble.run_ensemble(a.case, f, a.method, a.k, anchors[-1], out_root, a.study, a.config_id, cid, a.records, scratch=a.scratch)
         print(cid, "done", round(agg["total_wall_s"]), "s", flush=True)
 
 

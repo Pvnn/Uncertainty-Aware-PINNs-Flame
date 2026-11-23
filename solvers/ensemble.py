@@ -87,7 +87,7 @@ def _canon(inferred):
 
 
 def run_ensemble(case, data_file, method, k, anchor, out_root, study, config_id, case_id=None, records_dir=None,
-                 seed_base=None, recipe=None, balance=None, data_weight=None):
+                 seed_base=None, recipe=None, balance=None, data_weight=None, scratch=False):
     from solvers.fast_pinn import FastPinnConfig, HybridConfig, run
     from solvers.noisy_data import make_hook
     if method not in METHODS:
@@ -121,8 +121,13 @@ def run_ensemble(case, data_file, method, k, anchor, out_root, study, config_id,
     for m in range(k):
         mseed = seed_base + m + 1
         mdata = member_dataset(data_file, method, mseed, os.path.join(cdir, f"data_member{m:02d}.npz"))
-        kw = dict(case=case, seed=mseed, out_root=cdir, tag=f"m{m:02d}", init_from=anchor, observation_hook=make_hook(mdata))
-        if case == "case1":
+        kw = dict(case=case, seed=mseed, out_root=cdir, tag=f"m{m:02d}", init_from=None if scratch else anchor,
+                  observation_hook=make_hook(mdata))
+        if scratch:  # independent baseline: every member trains from scratch on its own (bootstrapped) data, anchor-recipe settings
+            if case != "case1":
+                raise ValueError("scratch baseline implemented for case1 only")
+            cfg = FastPinnConfig(engine="orig", optimizer="adam", n_iter=rec.get("scratch_n_iter", 30000), **kw)
+        elif case == "case1":
             cfg = FastPinnConfig(engine=rec["engine"], optimizer=rec["optimizer"], n_iter=rec["n_iter"],
                                  hybrid=HybridConfig(adam_lr=rec["adam_lr"]), **kw)
         else:
@@ -142,7 +147,7 @@ def run_ensemble(case, data_file, method, k, anchor, out_root, study, config_id,
             steps = s["adam"]["steps"] + (s["lbfgs"]["iterations"] if s.get("lbfgs") else 0)
         row = {"study": study, "case": case, "config_id": config_id, "noise_type": meta["noise_type"],
                "noise_level": meta["noise_level"], "n_obs": meta["n_obs"], "data_seed": data_seed, "method": method,
-               "member": m, "member_seed": mseed, "init_from": _rel(anchor),
+               "member": m, "member_seed": mseed, "init_from": "" if scratch else _rel(anchor),
                "wall_s": round(s.get("total_wall_s", time.time() - t0), 2), "steps": steps, "run_dir": s["run_dir"], "git": git,
                **{p + "_est": est.get(p, "") for p in PARAMS}, **true_row}
         rows.append(row)
