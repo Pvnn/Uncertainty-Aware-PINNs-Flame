@@ -525,6 +525,23 @@ Findings.
 
 Not shown here (open): from-scratch independent ensemble on the same cases (Tier 17, running), Case 3 configurations G2-16, G10-50, L5-25 (running), Laplace noise on Case 1, comparison with a classical reference.
 
+## 5b-16. Tier 17: warm-started against from-scratch ensembles, Case 1 (23-24 Nov 2026)
+
+Question: does starting the members from the configuration's anchor change the ensemble compared with training every member from scratch? Protocol: Case 1, configurations G5-25 and G5-50, cases 1-10 (the same cases as Tier 16), K = 8 members per case. Scratch member = 30,000 Adam steps from a random initialisation (the anchor recipe), warm member = 2,000 Adam steps from the anchor. For member m of case c the two ensembles use the same bootstrapped sensor set (same member seed), so only the initialisation differs. CPU, six processes in parallel (`solvers/runs/case1_scratch/`), `solvers/warm_vs_scratch.py`; records `data/records/case1_scratch/`.
+
+| config | parameter | mean abs. error warm / scratch | mean spread warm / scratch | raw 90 % coverage warm / scratch | conformal 90 % width warm / scratch |
+|---|---|---|---|---|---|
+| G5-25 | s_L | 1.53 / 1.64 % | 1.41 / 1.45 % | 0.80 / 0.80 | 6.5 / 6.2 % |
+| G5-25 | lambda | 11.71 / 11.72 % | 12.8 / 13.2 % | 0.80 / 0.80 | 46.2 / 44.6 % |
+| G5-25 | E_a | 1.90 / 1.91 % | 2.09 / 2.10 % | 0.80 / 0.80 | 8.1 / 8.0 % |
+| G5-50 | s_L | 1.10 / 1.09 % | 0.93 / 0.95 % | 0.60 / 0.60 | 4.0 / 3.9 % |
+| G5-50 | lambda | 6.98 / 6.93 % | 8.7 / 8.9 % | 0.70 / 0.70 | 26.9 / 27.0 % |
+| G5-50 | E_a | 0.87 / 0.87 % | 1.21 / 1.22 % | 0.90 / 0.90 | 4.1 / 4.1 % |
+
+Cost: 60 s per warm member against 1,113-1,151 s per scratch member, 18.6 times (CPU, six parallel jobs).
+
+Reading. (i) Warm and scratch ensembles agree in every metric: the paired difference in mean absolute error is between -0.05 and +0.11 percentage points, none significant (permutation p from 0.055 to 0.98; the smallest, G5-50 E_a, is a difference of 0.01 points). (ii) The per-case errors of the two ensembles are correlated at 0.99-1.00 and their means differ by 0.01-0.8 %: the error of a case is set by its noise draw, which both ensembles see, not by the initialisation. (iii) The spread is also unchanged, so the spread comes from the sensor resampling and not from the starting point. (iv) Hence the warm start gives the same intervals 18.6 times cheaper; this supports claim C-C for Case 1. Limits: 10 cases per configuration, two Gaussian configurations, Case 1 only; the Case 3 scratch comparison (6 cases x 5 members, GPU) is still to run.
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
