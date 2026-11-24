@@ -72,6 +72,29 @@ class MemberData(unittest.TestCase):
         self.assertFalse(np.array_equal(self._m("boot", 6)["x"], b["x"]))
 
 
+class PruneModelLast(unittest.TestCase):
+    def _make(self, tmp, with_final):
+        md = os.path.join(tmp, "models")
+        os.makedirs(md)
+        for name, size in (("model_last-1200.pt", 2_000_000), ("model_last-200.pt", 500), ("model_stage1_last-5000.pt", 2_000_000)):
+            with open(os.path.join(md, name), "wb") as f:
+                f.write(b"x" * size)
+        if with_final:
+            with open(os.path.join(md, "final-1200.pt"), "wb") as f:
+                f.write(b"y" * 10)
+        return md
+
+    def test_removes_big_model_last_only_when_final_exists(self):
+        with tempfile.TemporaryDirectory() as t:
+            md = self._make(t, True)
+            self.assertEqual(ensemble.prune_model_last(t), 2_000_000)
+            self.assertEqual(sorted(os.listdir(md)), ["final-1200.pt", "model_last-200.pt", "model_stage1_last-5000.pt"])
+        with tempfile.TemporaryDirectory() as t:
+            md = self._make(t, False)
+            self.assertEqual(ensemble.prune_model_last(t), 0)
+            self.assertIn("model_last-1200.pt", os.listdir(md))
+
+
 class RunEnsemble(unittest.TestCase):
     def test_two_members_write_records(self):
         with tempfile.TemporaryDirectory() as tmp:

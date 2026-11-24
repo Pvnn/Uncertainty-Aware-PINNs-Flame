@@ -511,7 +511,12 @@ Error of the ensemble mean (mean absolute, % of true) and 90 % absolute split-co
 
 | config | Lambda err / width | E_a err / width |
 |---|---|---|
+| Case 3 G2-16 (guarded) | 0.96 / 4.3 | 1.07 / 4.7 |
 | Case 3 G5-25 (guarded) | 1.83 / 8.0 | 2.33 / 9.8 |
+| Case 3 L5-25 (guarded) | 2.38 / 10.4 | 2.64 / 13.8 |
+| Case 3 G10-50 (guarded) | 3.28 / 11.8 | 3.23 / 16.5 |
+
+Case 3 (all four configurations, 20 cases each, pass 1 finished 24 Nov 20:50; 4.7 min per member while the CPU was shared, 3.5 min when it was free): raw 90 % coverage (mean +- 1.645 sd) for Lambda / E_a is 0.75 / 0.90 (G2-16), 0.80 / 0.70 (G5-25), 0.60 / 0.85 (L5-25), 0.70 / 0.75 (G10-50). The L5-25 and G10-50 Lambda values are significantly below nominal (Wilson 95 % intervals 0.39-0.78 and 0.48-0.85); in L5-25 the member spread (1.6 %) is well below the Lambda error (2.4 %, RMS ratio 1.60). Lambda carries a positive bias in three of the four configurations (+0.84 %, +1.30 %, +1.65 %; t = 1.8 to 2.2 each; -0.17 % in G2-16); it is not inherited from the anchors (the G10-50 anchor errs the other way, -5.3 %). More sensors do not offset more noise on Case 3: G10-50 (50 sensors) has larger errors than G5-25 (25 sensors). Leave-one-out conformal coverage is 0.90 / 0.95 on all eight parameter sets.
 
 Findings.
 1. Conformal calibration gives the nominal coverage in all 14 configuration-parameter combinations (leave-one-out 0.90 at alpha 0.10, 0.95 at alpha 0.05; 50/50 splits 0.91 +- 0.12 at 0.10). This is largely guaranteed by the method; it shows that records and calibration code fit together.

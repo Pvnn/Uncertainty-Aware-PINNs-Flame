@@ -75,6 +75,21 @@ def member_dataset(path, method, member_seed, out_path):
     return out_path
 
 
+def prune_model_last(run_dir):
+    """Delete the DeepXDE-format ``model_last-N.pt`` of a member (net + optimizer state, about 34 MB for Case 3) once ``final-N.pt``
+    exists. Checked on all 640 Case 3 grid members of pass 1: the two files hold identical network weights, and ``final`` also holds the
+    inferred parameters, so nothing in the pipeline reads ``model_last`` of a member. Returns the bytes freed."""
+    md = os.path.join(run_dir, "models")
+    if not glob.glob(os.path.join(md, "final-*.pt")):
+        return 0
+    freed = 0
+    for f in glob.glob(os.path.join(md, "model_last-*.pt")):
+        if os.path.getsize(f) > 1_000_000:
+            freed += os.path.getsize(f)
+            os.remove(f)
+    return freed
+
+
 def _rel(path):
     try:
         return os.path.relpath(path, ROOT)
@@ -87,7 +102,7 @@ def _canon(inferred):
 
 
 def run_ensemble(case, data_file, method, k, anchor, out_root, study, config_id, case_id=None, records_dir=None,
-                 seed_base=None, recipe=None, balance=None, data_weight=None, scratch=False):
+                 seed_base=None, recipe=None, balance=None, data_weight=None, scratch=False, keep_last=False):
     from solvers.fast_pinn import FastPinnConfig, HybridConfig, run
     from solvers.noisy_data import make_hook
     if method not in METHODS:
@@ -141,6 +156,8 @@ def run_ensemble(case, data_file, method, k, anchor, out_root, study, config_id,
                                                      adam_lr=rec["adam_lr"], lbfgs_iter_per_step=50), **extra, **kw)
         t0 = time.time()
         s = run(cfg)
+        if not keep_last:
+            prune_model_last(s["run_dir"])
         est = _canon(s["inferred_params"])
         steps = ""
         if "adam" in s:
