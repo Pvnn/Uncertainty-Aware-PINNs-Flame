@@ -47,7 +47,8 @@ def _unknowns(net, ext_vars, mode):
     if mode == "last_layer":
         last = net.linears[-1]
         last = last[-1] if isinstance(last, torch.nn.Sequential) else last  # a FeatureDropout wrapper may be installed
-        return list(ext_vars) + [last.weight, last.bias]
+        # all parameters of the layer: Case 3's layers are weight-normalised (weight_s, weight_v, bias; no plain ``weight``)
+        return list(ext_vars) + [p for p in last.parameters() if p.requires_grad]
     raise ValueError("mode must be 'params' or 'last_layer'")
 
 

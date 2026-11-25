@@ -27,8 +27,8 @@ class FeatureDropout(torch.nn.Module):
 
     def fix(self, seed):
         """Use one reproducible mask until ``release()`` is called."""
-        g = torch.Generator().manual_seed(int(seed))
-        self._fixed = (torch.rand(1, self.features, generator=g, dtype=torch.float64) >= self.p).to(torch.float64) / (1.0 - self.p)
+        g = torch.Generator(device="cpu").manual_seed(int(seed))  # the mask is drawn on the CPU (the default device may be CUDA)
+        self._fixed = (torch.rand(1, self.features, generator=g, dtype=torch.float64, device="cpu") >= self.p).to(torch.float64) / (1.0 - self.p)
 
     def release(self):
         self._fixed = None

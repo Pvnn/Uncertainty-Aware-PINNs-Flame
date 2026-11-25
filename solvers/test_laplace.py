@@ -82,6 +82,11 @@ class Case3V1(unittest.TestCase):
             lp = LP.laplace(m, b.ext_vars, "params")
             self.assertTrue(np.all(np.isfinite(lp["sd"])))
             self.assertEqual(len(lp["sd"]), len(b.ext_vars))
+            # Case 3's layers are weight-normalised (no plain ``weight``): the last-layer mode must still work (it failed on the GPU run)
+            ll = LP.laplace(m, b.ext_vars, "last_layer")
+            self.assertGreater(ll["p"], lp["p"])
+            self.assertTrue(np.all(np.isfinite(ll["sd"])))
+            self.assertTrue(np.all(ll["sd"] >= lp["sd"] * (1 - 1e-6)))
 
 
 if __name__ == "__main__":
