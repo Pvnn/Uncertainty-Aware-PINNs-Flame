@@ -16,3 +16,4 @@ ok grid_C1-G2-25_21-40 11-25 10:10:24
 ok grid_C1-G5-25_21-40 11-25 10:10:47
 ok grid_C1-G2-50_21-40 11-25 10:14:36
 ok grid_C1-G5-50_21-40 11-25 10:15:11
+tier B started 11/25/2026 17:55:02 (4 workers x 2 configurations)
