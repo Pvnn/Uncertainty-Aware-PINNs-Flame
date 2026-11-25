@@ -139,9 +139,13 @@ def run_ensemble(case, data_file, method, k, anchor, out_root, study, config_id,
         kw = dict(case=case, seed=mseed, out_root=cdir, tag=f"m{m:02d}", init_from=None if scratch else anchor,
                   observation_hook=make_hook(mdata))
         if scratch:  # independent baseline: every member trains from scratch on its own (bootstrapped) data, anchor-recipe settings
-            if case != "case1":
-                raise ValueError("scratch baseline implemented for case1 only")
-            cfg = FastPinnConfig(engine="orig", optimizer="adam", n_iter=rec.get("scratch_n_iter", 30000), **kw)
+            if case == "case1":
+                cfg = FastPinnConfig(engine="orig", optimizer="adam", n_iter=rec.get("scratch_n_iter", 30000), **kw)
+            else:  # Case 3 anchor recipe: Stage 1 data warm-up, 500 Adam, L-BFGS up to 5,000 on 1,000 frozen points, fresh-point guard
+                cfg = FastPinnConfig(engine=rec["engine"], optimizer="hybrid", n_domain=rec["n_domain"], fresh_guard=True,
+                                     stage1_steps=rec.get("scratch_stage1", 5000),
+                                     hybrid=HybridConfig(adam_steps=rec.get("scratch_adam_steps", 500),
+                                                         lbfgs_maxiter=rec.get("scratch_lbfgs_maxiter", 5000), lbfgs_iter_per_step=50), **kw)
         elif case == "case1":
             cfg = FastPinnConfig(engine=rec["engine"], optimizer=rec["optimizer"], n_iter=rec["n_iter"],
                                  hybrid=HybridConfig(adam_lr=rec["adam_lr"]), **kw)

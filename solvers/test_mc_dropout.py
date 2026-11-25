@@ -74,6 +74,35 @@ class TrainedWithDropout(unittest.TestCase):
             self.assertTrue(b.requires_grad)
 
 
+class PauseForLBFGS(unittest.TestCase):
+    def test_disabled_layer_is_identity_in_training_mode(self):
+        d = MD.FeatureDropout(0.3, 16).train()
+        x = torch.ones(5, 16, dtype=torch.float64)
+        self.assertFalse(torch.equal(d(x), x))
+        d.enabled = False
+        self.assertTrue(torch.equal(d(x), x))
+
+    def test_callback_switches_the_layer_off_for_the_run_and_back_on(self):
+        d = MD.FeatureDropout(0.3, 4)
+        cb = MD.DropoutPause(d)
+        self.assertTrue(MD.DropoutPause.lbfgs_only)
+        cb.on_train_begin()
+        self.assertFalse(d.enabled)
+        cb.on_train_end()
+        self.assertTrue(d.enabled)
+
+    def test_hybrid_run_with_dropout_ends_with_dropout_enabled(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = FastPinnConfig(case="case3", engine="v1", optimizer="hybrid", seed=2, out_root=tmp, dropout=0.1, stage1_steps=3,
+                                 n_domain=30, n_test=10, hybrid=HybridConfig(adam_steps=3, lbfgs_maxiter=6, lbfgs_iter_per_step=3, display_every=3))
+            s, b = run(cfg, return_built=True)
+            layers = [m for m in b.net.modules() if isinstance(m, MD.FeatureDropout)]
+            self.assertEqual(len(layers), 1)
+            self.assertTrue(layers[0].enabled)
+            self.assertIsNotNone(s["lbfgs"])
+            self.assertTrue(np.isfinite(s["lbfgs"]["loss_train"]) if "loss_train" in s["lbfgs"] else True)
+
+
 class Case3V1(unittest.TestCase):
     def test_dropout_works_with_the_forward_mode_engine(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -303,9 +303,10 @@ def run(cfg: FastPinnConfig, return_built: bool = False):
     run_dir = _make_run_dir(cfg)
     counter = EvalCounter()
     built = (_build_case3 if cfg.case == "case3" else _build_case1)(cfg, run_dir, counter)
+    dropout_layer = None
     if cfg.dropout > 0:
         from solvers.mc_dropout import install_dropout
-        install_dropout(built.net, cfg.dropout)
+        dropout_layer = install_dropout(built.net, cfg.dropout)
     args, case, net, model = built.args, built.case, built.net, built.model
 
     run_config = {"config": _json_safe(cfg), "git": _git_info(), **_device_info(),
@@ -338,6 +339,9 @@ def run(cfg: FastPinnConfig, return_built: bool = False):
         from solvers.fresh_guard import FreshPointGuard
         guard = FreshPointGuard(built.ext_vars, cfg.guard_factor, cfg.guard_patience, history_path=run_dir + "fresh_guard.csv")
         callbacks.append(guard)
+    if dropout_layer is not None and cfg.optimizer == "hybrid":
+        from solvers.mc_dropout import DropoutPause
+        callbacks.append(DropoutPause(dropout_layer))
     adaptive = None
     if cfg.adaptive:
         if cfg.case != "case3":
