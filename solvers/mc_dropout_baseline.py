@@ -56,6 +56,7 @@ def one_case(case, data_file, anchor, out_root, study, config_id, dropout, n_sam
         cfg = FastPinnConfig(engine=rec["engine"], optimizer=rec["optimizer"], n_domain=rec["n_domain"], fresh_guard=rec.get("fresh_guard", False),
                              hybrid=HybridConfig(adam_steps=rec["adam_steps"], lbfgs_maxiter=rec["lbfgs_maxiter"], adam_lr=rec["adam_lr"], lbfgs_iter_per_step=50), **kw)
     s, b = run(cfg, return_built=True)
+    ensemble.prune_model_last(s["run_dir"])  # the redundant DeepXDE-format checkpoint (34 MB); final-N.pt holds the same weights
     keys = list(b.para_dict)
     est = {NAMES[k]: b.para_dict[k].detach().item() / b.scales[k] for k in keys}
     t0 = time.time()
