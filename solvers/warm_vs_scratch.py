@@ -1,6 +1,8 @@
 """Paired comparison of warm-started and from-scratch ensembles on the same cases (same bootstrapped data per member seed).
 
-    python solvers/warm_vs_scratch.py C1-G5-25
+    python solvers/warm_vs_scratch.py C1-G5-25          # Case 1
+    python solvers/warm_vs_scratch.py C3-G5-25 case3    # Case 3: scratch records in data/records/case3_scratch, warm members limited to the
+                                                         # same member numbers as the scratch ensemble (paired by member seed)
 
 Reads data/records/case1_grid/<config>.csv (warm) and data/records/_scratch_parts/<config>_*/case1_scratch/<config>.csv (scratch;
 merged to data/records/case1_scratch/<config>.csv). Compares, per parameter, on the cases present in both: error of the ensemble
@@ -40,8 +42,10 @@ def merge(config):
     return path
 
 
-def by_case(path, seeds=None):
+def by_case(path, seeds=None, max_member=None):
     rows, by = gc.load(path)
+    if max_member is not None:
+        by = {s: [r for r in m if int(r["member"]) < max_member] for s, m in by.items()}
     if seeds is not None:
         by = {s: m for s, m in by.items() if s in seeds}
     return by
@@ -69,16 +73,27 @@ def paired_p(d):
 
 def main():
     config = sys.argv[1]
-    sp = merge(config)
-    wp = os.path.join(ROOT, "data", "records", "case1_grid", f"{config}.csv")
-    scratch = by_case(sp)
-    warm = by_case(wp, set(scratch))
+    case3 = len(sys.argv) > 2 and sys.argv[2] == "case3"
+    if case3:
+        gc.PARAMS = gc.PARAMS
+        params = gc.PARAMS
+        sp = os.path.join(ROOT, "data", "records", "case3_scratch", f"{config}.csv")
+        wp = os.path.join(ROOT, "data", "records", "case3_grid", f"{config}.csv")
+        scratch = by_case(sp)
+        k = max(len(m) for m in scratch.values())
+        warm = by_case(wp, set(scratch), max_member=k)
+    else:
+        params = gc.PARAMS_CASE1
+        sp = merge(config)
+        wp = os.path.join(ROOT, "data", "records", "case1_grid", f"{config}.csv")
+        scratch = by_case(sp)
+        warm = by_case(wp, set(scratch))
     common = sorted(set(scratch) & set(warm))
     print(f"{config}: {len(common)} common cases {common}; members per case warm {sorted({len(warm[s]) for s in common})}, scratch {sorted({len(scratch[s]) for s in common})}")
     ww = np.mean([float(r["wall_s"]) for s in common for r in warm[s]])
     sw = np.mean([float(r["wall_s"]) for s in common for r in scratch[s]])
     print(f"mean wall per member: warm {ww:.0f} s, scratch {sw:.0f} s (x{sw / ww:.1f})")
-    for p, (e, t) in gc.PARAMS_CASE1.items():
+    for p, (e, t) in params.items():
         res = {}
         for name, by in (("warm", {s: warm[s] for s in common}), ("scratch", {s: scratch[s] for s in common})):
             mu, sd, tr, ind = gc.case_stats(by, e, t)

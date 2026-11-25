@@ -1,0 +1,10 @@
+queue2 started 11/25/2026 07:37:43 git 81111e1-dirty
+FAILED laplace_case3 1 11-25 07:45:29
+ok dropout_anchor 11-25 07:58:52
+FAILED dropout_cases 1 11-25 08:04:18
+queue2b waiting for queue2 11/25/2026 13:14:02
+queue2b stopped by user request before it started any work 11/25/2026 15:35:08
+ok scratch_case3 11-25 16:22:21
+QUEUE2 DONE 11/25/2026 16:22:21
+queue2b waiting for queue2 11/25/2026 17:16:03
+queue2b started 11/25/2026 17:16:03 git e5f3193
