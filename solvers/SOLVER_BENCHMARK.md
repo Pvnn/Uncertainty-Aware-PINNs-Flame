@@ -549,6 +549,23 @@ Reading. (i) Warm and scratch ensembles agree in every metric: the paired differ
 
 Case 3 (GPU, 25 Nov 2026): configuration G5-25, cases 1-6, K = 5 members per case, same protocol (scratch member = Stage 1 + 500 Adam + L-BFGS up to 5,000 with the fresh-point guard, 16.6 min; warm member = the grid member of the same member seed, 4.8 min; 3.5 times cheaper). Mean absolute error warm / scratch: Lambda 1.77 / 1.92 %, E_a 2.13 / 1.93 %; mean member spread 2.32 / 2.42 % and 2.11 / 2.32 %; paired difference in error +0.15 points (permutation p = 0.50) and -0.20 points (p = 0.19); the per-case errors of the two ensembles correlate at 0.95 and 0.99. Warm and scratch agree again, within the noise of six cases; with six cases a conformal width or a coverage figure cannot be computed (the 90 % band needs 9 calibration cases) and the raw coverage values (1.00 / 0.83 for Lambda, 0.67 / 0.67 for E_a) are not informative. The cost saving is smaller on Case 3 (3.5x) than on Case 1 (18.6x) because the scratch Case 3 member is already stopped early by the guard and a warm member still needs 200 Adam steps and up to 1,000 L-BFGS iterations.
 
+## 5b-17. Tier 18: Laplace and MC-dropout baselines against the warm ensemble, Case 3 G5-25, cases 1-6 (25 Nov 2026)
+
+Baselines (both our adaptations, `solvers/laplace.py`, `solvers/mc_dropout.py`; one warm fine-tune per case, `solvers/laplace_baseline.py`, `solvers/mc_dropout_baseline.py`; comparison `solvers/baseline_compare.py`). Laplace: Gauss-Newton covariance of the inferred parameters, either alone (`params`) or together with the last layer's weights (`last_layer`); finite-difference Jacobian; training 4.5 min + Laplace 0.1 s / 2-3 min per case. MC dropout: p = 0.1 on the last hidden layer's features, shared mask; dropout active in the Adam phase of the anchor and the fine-tune and paused for L-BFGS (which needs a fixed objective); 30 masks, for each mask the network is frozen and the parameters are re-optimised; training 6.8 min + masks 2.2 min per case; no mask failed (0 of 30). Ensemble: the 8 warm grid members of the same case.
+
+| parameter | method | mean abs. error | mean sd | RMS error / RMS sd | cover of mean +- 1.645 sd |
+|---|---|---|---|---|---|
+| Lambda | ensemble K = 8 | 1.38 % | 2.39 % | 0.63 | 1.00 |
+| Lambda | Laplace last layer | 1.43 | 0.98 | 1.74 | 0.50 |
+| Lambda | Laplace params only | 1.43 | 0.77 | 2.20 | 0.33 |
+| Lambda | MC dropout (trained value) | 1.57 | 15.7 | 0.12 | 1.00 |
+| E_a | ensemble K = 8 | 2.41 % | 1.82 % | 1.48 | 0.67 |
+| E_a | Laplace last layer | 2.25 | 0.54 | 4.92 | 0.17 |
+| E_a | Laplace params only | 2.25 | 0.04 | 64.6 | 0.00 |
+| E_a | MC dropout (trained value) | 2.21 | 12.5 | 0.22 | 1.00 |
+
+Reading (six cases, so the coverage figures are rough). (i) Point errors are the same for all methods (1.4-1.6 % and 2.2-2.4 %): the uncertainty method does not change the estimate. (ii) Laplace intervals are too narrow, the parameter-only version by a factor of 2 (Lambda) and 65 (E_a): with the network frozen, E_a is nearly fixed by the PDE terms and the Gauss-Newton covariance sees almost no freedom; adding the last layer helps but is still 1.7-4.9 times too narrow. (iii) MC dropout is the opposite: its standard deviation is 12-16 % of the true value against an error of 1.6-2.4 %, so the 100 % coverage is bought with intervals about ten times too wide and is not informative (RMS error / sd = 0.12-0.22); the mean of the masks is also less accurate than the trained value (2.7 against 1.6 % for Lambda). (iv) The ensemble is closest to the size of the error (0.63 and 1.48). This is the contrast the paper needs: the two cheaper baselines are mis-scaled in opposite directions. A fair comparison after conformal calibration needs at least 19 cases per baseline (6 here); that is the follow-up if the baselines are kept in the paper.
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,

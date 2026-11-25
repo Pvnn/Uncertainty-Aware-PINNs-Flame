@@ -8,3 +8,6 @@ ok scratch_case3 11-25 16:22:21
 QUEUE2 DONE 11/25/2026 16:22:21
 queue2b waiting for queue2 11/25/2026 17:16:03
 queue2b started 11/25/2026 17:16:03 git e5f3193
+ok laplace_case3_b 11-25 17:54:00
+ok dropout_cases_b 11-25 18:51:59
+QUEUE2B DONE 11/25/2026 18:51:59
