@@ -566,6 +566,38 @@ Baselines (both our adaptations, `solvers/laplace.py`, `solvers/mc_dropout.py`; 
 
 Reading (six cases, so the coverage figures are rough). (i) Point errors are the same for all methods (1.4-1.6 % and 2.2-2.4 %): the uncertainty method does not change the estimate. (ii) Laplace intervals are too narrow, the parameter-only version by a factor of 2 (Lambda) and 65 (E_a): with the network frozen, E_a is nearly fixed by the PDE terms and the Gauss-Newton covariance sees almost no freedom; adding the last layer helps but is still 1.7-4.9 times too narrow. (iii) MC dropout is the opposite: its standard deviation is 12-16 % of the true value against an error of 1.6-2.4 %, so the 100 % coverage is bought with intervals about ten times too wide and is not informative (RMS error / sd = 0.12-0.22); the mean of the masks is also less accurate than the trained value (2.7 against 1.6 % for Lambda). (iv) The ensemble is closest to the size of the error (0.63 and 1.48). This is the contrast the paper needs: the two cheaper baselines are mis-scaled in opposite directions. A fair comparison after conformal calibration needs at least 19 cases per baseline (6 here); that is the follow-up if the baselines are kept in the paper.
 
+## 5b-18. Tier 19: Case 1 Tier B (eight more configurations, 40 cases each) and the baselines after calibration (26 Nov 2026)
+
+**Case 1 Tier B** (CPU, 25-26 Nov; K = 8 boot members, warm from a per-configuration anchor, 40 cases each; `solvers/grid_check.py`). Mean absolute error of the ensemble mean, and the 90 % leave-one-out conformal width (absolute score), % of the true value:
+
+| config | s_L err / width | lambda err / width | E_a err / width |
+|---|---|---|---|
+| G1-50 | 0.19 / 0.76 | 1.91 / 8.2 | 0.23 / 1.0 |
+| G1-25 | 0.25 / 0.97 | 2.18 / 8.5 | 0.31 / 1.3 |
+| G1-15 | 0.36 / 1.5 | 2.78 / 11.9 | 0.39 / 1.7 |
+| L5-50 | 0.80 / 3.3 | 8.72 / 37.1 | 1.12 / 3.9 |
+| L5-25 | 1.14 / 5.3 | 12.57 / 51.6 | 1.65 / 8.6 |
+| G10-50 | 1.80 / 6.3 | 14.91 / 60.5 | 2.17 / 8.2 |
+| G10-25 | 2.29 / 9.2 | 22.60 / 91.9 | 3.15 / 13.4 |
+| G10-15 | 2.88 / 13.0 | 21.88 / 78.7 | 3.34 / 14.4 |
+
+(together with Tier A: the lambda width is 8-12 % at 1 % noise, 10-20 % at 2 %, 27-47 % at 5 % and 60-92 % at 10 %; at fixed noise, more sensors narrow it, most clearly from 25 to 50 sensors at 2-10 % noise.) Raw 90 % coverage of mean +- 1.645 sd is 0.72-0.93 over the 24 configuration-parameter sets (most 0.78-0.90), RMS error / RMS sd 0.71-1.34. Spearman(sd, |error|) is positive in 19 of 24 sets with mean +0.12 (largest +0.38, lambda G10-25), so the spread carries at most a weak signal; score-normalised conformal intervals are narrower than the absolute ones in 4 of 24 sets (by 0.1-14 %) and wider in the other 20, so the absolute score stays the recommendation. Laplace-noise data (L5-25, L5-50) are about as wide as Gaussian 5 % data of the same sensor count; leave-one-out coverage is 0.90 / 0.95 everywhere.
+
+**Baselines after calibration** (Case 3 G5-25, cases 1-20, `solvers/baseline_conformal.py`; the Laplace and dropout estimates are one fine-tune on the unresampled case data, the ensemble estimate is the mean of 8 members that each see a bootstrapped sensor set). Mean absolute error, raw 90 % coverage, Spearman(sd, |error|), and the 90 % leave-one-out conformal width with the absolute / normalised score (% of true):
+
+| parameter | method | mean abs. error | raw cover | Spearman | width abs / norm |
+|---|---|---|---|---|---|
+| Lambda | ensemble K = 8 | 1.83 % | 0.80 | +0.02 | 7.97 / 8.14 |
+| Lambda | Laplace last layer | 1.61 | 0.55 | -0.16 | 6.76 / 6.87 |
+| Lambda | Laplace params only | 1.61 | 0.35 | -0.09 | 6.76 / 6.90 |
+| Lambda | MC dropout | 1.86 | 1.00 | +0.01 | 9.77 / 10.26 |
+| E_a | ensemble K = 8 | 2.33 | 0.70 | -0.06 | 9.79 / 20.33 |
+| E_a | Laplace last layer | 2.42 | 0.15 | +0.36 | 9.50 / 8.22 |
+| E_a | Laplace params only | 2.42 | 0.00 | +0.09 | 9.50 / 9.25 |
+| E_a | MC dropout | 2.59 | 1.00 | -0.37 | 9.94 / 13.04 |
+
+Reading. After conformal calibration the four methods give intervals of about the same width (Lambda 6.8-9.8 %, E_a 9.5-9.9 % with the absolute score): the width is set by the error of the point estimate, not by how the method scales its own uncertainty. The ensemble's advantage is limited to the raw scale of its spread (RMS error / sd about 1 where Laplace is 2-65 times too narrow and dropout 5-8 times too wide). The Laplace estimate is slightly more accurate than the ensemble mean (Lambda 1.61 against 1.83 %): the bootstrapped members fit fewer distinct sensors, which costs a little accuracy. The only hint that a method's sd carries information is Laplace last layer for E_a (Spearman +0.36, p about 0.1 with 20 cases); with its normalised score the E_a interval is 8.2 % against 9.8 % for the ensemble with the absolute score. One configuration, 20 cases. Consequence for the paper: by the rule of plan section 3.3 (spread uncorrelated with error, Spearman below 0.2) the ensemble should be presented as providing a raw uncertainty of the right scale and a calibrated interval through conformal prediction, not as a method that beats cheaper uncertainty estimates after calibration; the case for the ensemble then rests on the raw scale, on the noise / data-shortage analysis and on sensor placement from the ensemble variance (to be tested against Laplace-variance placement).
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
