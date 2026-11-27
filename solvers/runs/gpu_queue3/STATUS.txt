@@ -5,3 +5,7 @@ ok dropout_cases_7-20 11-25 23:32:34
 disk ok before pass2 C3-G5-25 : 17.1 GB free (need 10) 11-25 23:32:34
 ok grid_C3-G5-25_21-40 11-26 11:29:37
 disk ok before pass2 C3-G2-16 : 30.7 GB free (need 10) 11-26 11:29:37
+ok grid_C3-G2-16_21-40 11-27 00:43:23
+disk ok before pass2 C3-G10-50 : 24.6 GB free (need 10) 11-27 00:43:23
+ok grid_C3-G10-50_21-40 11-27 11:51:11
+disk ok before pass2 C3-L5-25 : 17.4 GB free (need 10) 11-27 11:51:11

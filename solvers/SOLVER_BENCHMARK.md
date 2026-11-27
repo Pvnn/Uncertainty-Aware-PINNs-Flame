@@ -598,6 +598,25 @@ Reading (six cases, so the coverage figures are rough). (i) Point errors are the
 
 Reading. After conformal calibration the four methods give intervals of about the same width (Lambda 6.8-9.8 %, E_a 9.5-9.9 % with the absolute score): the width is set by the error of the point estimate, not by how the method scales its own uncertainty. The ensemble's advantage is limited to the raw scale of its spread (RMS error / sd about 1 where Laplace is 2-65 times too narrow and dropout 5-8 times too wide). The Laplace estimate is slightly more accurate than the ensemble mean (Lambda 1.61 against 1.83 %): the bootstrapped members fit fewer distinct sensors, which costs a little accuracy. The only hint that a method's sd carries information is Laplace last layer for E_a (Spearman +0.36, p about 0.1 with 20 cases); with its normalised score the E_a interval is 8.2 % against 9.8 % for the ensemble with the absolute score. One configuration, 20 cases. Consequence for the paper: by the rule of plan section 3.3 (spread uncorrelated with error, Spearman below 0.2) the ensemble should be presented as providing a raw uncertainty of the right scale and a calibrated interval through conformal prediction, not as a method that beats cheaper uncertainty estimates after calibration; the case for the ensemble then rests on the raw scale, on the noise / data-shortage analysis and on sensor placement from the ensemble variance (to be tested against Laplace-variance placement).
 
+## 5b-19. Tier 20: sensor placement test, Case 1 (26-27 Nov 2026)
+
+Protocol (`solvers/sensor_placement.py`, `solvers/placement_analysis.py`; records `data/records/placement/C1-G5.csv`). Gaussian 5 % noise; five replicates (a replicate = one noise realisation of the whole reference grid, so a sensor keeps its measurement when others are added); every trajectory starts from the same 10 evenly spaced sensors and adds one sensor at a time up to 25 (15 additions); after every addition an ensemble of K = 6 bootstrap members, warm from the C1-G5-25 anchor, is trained on the sensors so far (52 s per member). Rules for the next sensor, all with at least 25 grid points (of 10,000) between sensors except `uniform`: `variance` = largest normalised ensemble variance of the predicted T and u; `random`; `uniform` = middle of the largest gap; `gradient` = largest |dT/dx| of the ensemble-mean temperature. Same start, same noise and same member seeds for all rules of a replicate (paired). 5 replicates x 4 rules x 15 steps + 5 initial ensembles = 305 ensembles, 1,830 trainings, about 8 CPU-hours.
+
+Mean over the 15 steps (11-25 sensors) and the 5 replicates, with the paired difference variance minus random (replicates in which variance is better, exact sign-flip p; with 5 replicates the smallest two-sided p is 0.0625):
+
+| metric | uniform | random | gradient | variance | variance - random |
+|---|---|---|---|---|---|
+| lambda sd (% of true) | 16.3 | 20.3 | 17.0 | 16.5 | -3.8 (4/5, p = 0.13) |
+| E_a sd (%) | 2.41 | 2.70 | 2.66 | 2.33 | -0.38 (5/5, p = 0.06) |
+| s_L sd (%) | 1.63 | 1.46 | 1.77 | 1.79 | +0.33 (1/5, p = 0.19) |
+| lambda abs. error (%) | 10.1 | 15.9 | 10.5 | 10.4 | -5.5 (4/5, p = 0.19) |
+| E_a abs. error (%) | 1.64 | 2.23 | 1.62 | 1.51 | -0.72 (4/5, p = 0.19) |
+| T L2 error (%) | 1.42 | 1.78 | 1.26 | 1.53 | -0.25 (3/5, p = 0.31) |
+
+At 25 sensors the mean lambda sd is 9.4 % (variance), 10.8 (random), 11.6 (gradient), 12.3 (uniform) and the E_a sd 1.4-1.7 % for all rules. The rule with the lowest lambda sd differs from replicate to replicate (uniform, uniform, variance, gradient, random).
+
+Reading. (i) Every rule that uses structure (uniform, gradient, variance) gives a lower lambda error and a lower or equal spread than random placement over the whole curve (lambda error 10.1-10.5 % against 15.9 %); (ii) variance guided by the ensemble is better than random in 4 of 5 replicates for lambda and 5 of 5 for E_a, but with five replicates the evidence is suggestive and not significant (p 0.06-0.19), and (iii) it is not better than the simple rules: the means of `uniform` and `variance` are within 0.2 percentage points of lambda sd and E_a sd and `gradient` has the lowest temperature error. The ensemble variance therefore works as a placement criterion, but this test does not show that it needs an ensemble: a space-filling or front-weighted rule does as well on this configuration. More replicates (the cost of one is 1.6 h on one CPU worker) and a placement rule from the Laplace variance would be the next tests; they are not part of the plan so far.
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
