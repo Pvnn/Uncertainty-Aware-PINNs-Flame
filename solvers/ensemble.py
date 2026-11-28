@@ -90,6 +90,16 @@ def prune_model_last(run_dir):
     return freed
 
 
+def drop_checkpoints(run_dir):
+    """Delete every checkpoint of a member (used by studies that only need the summary and the record row, e.g. the fine-tune length
+    ablation). Returns the bytes freed."""
+    freed = 0
+    for f in glob.glob(os.path.join(run_dir, "models", "*.pt")):
+        freed += os.path.getsize(f)
+        os.remove(f)
+    return freed
+
+
 def _rel(path):
     try:
         return os.path.relpath(path, ROOT)
@@ -102,7 +112,7 @@ def _canon(inferred):
 
 
 def run_ensemble(case, data_file, method, k, anchor, out_root, study, config_id, case_id=None, records_dir=None,
-                 seed_base=None, recipe=None, balance=None, data_weight=None, scratch=False, keep_last=False):
+                 seed_base=None, recipe=None, balance=None, data_weight=None, scratch=False, keep_last=False, drop_all_checkpoints=False):
     from solvers.fast_pinn import FastPinnConfig, HybridConfig, run
     from solvers.noisy_data import make_hook
     if method not in METHODS:
@@ -160,7 +170,9 @@ def run_ensemble(case, data_file, method, k, anchor, out_root, study, config_id,
                                                      adam_lr=rec["adam_lr"], lbfgs_iter_per_step=50), **extra, **kw)
         t0 = time.time()
         s = run(cfg)
-        if not keep_last:
+        if drop_all_checkpoints:
+            drop_checkpoints(s["run_dir"])
+        elif not keep_last:
             prune_model_last(s["run_dir"])
         est = _canon(s["inferred_params"])
         steps = ""

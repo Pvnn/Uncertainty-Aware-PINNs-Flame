@@ -25,6 +25,9 @@ def main():
     ap.add_argument("--seeds", type=int, nargs=2, metavar=("FIRST", "LAST"), required=True)
     ap.add_argument("--method", choices=ensemble.METHODS, default="boot")
     ap.add_argument("--k", type=int, default=8)
+    ap.add_argument("--adam-steps", type=int, default=None, help="Case 3 member recipe override: Adam steps of the fine-tune (default 200)")
+    ap.add_argument("--lbfgs-maxiter", type=int, default=None, help="Case 3 member recipe override: L-BFGS iterations (default 1000)")
+    ap.add_argument("--drop-checkpoints", action="store_true", help="delete every member checkpoint after the run (studies that need only the records)")
     ap.add_argument("--anchor", default=None, help="anchor checkpoint (glob); not used with --scratch")
     ap.add_argument("--scratch", action="store_true", help="independent baseline: members train from scratch (Case 1)")
     ap.add_argument("--study", required=True)
@@ -43,7 +46,9 @@ def main():
         if os.path.exists(os.path.join(out_root, cid, "ensemble.json")):
             print("skip", cid, flush=True)
             continue
-        rows, agg = ensemble.run_ensemble(a.case, f, a.method, a.k, anchors[-1], out_root, a.study, a.config_id, cid, a.records, scratch=a.scratch)
+        recipe = {k: v for k, v in (("adam_steps", a.adam_steps), ("lbfgs_maxiter", a.lbfgs_maxiter)) if v is not None}
+        rows, agg = ensemble.run_ensemble(a.case, f, a.method, a.k, anchors[-1], out_root, a.study, a.config_id, cid, a.records, scratch=a.scratch,
+                                          recipe=recipe or None, drop_all_checkpoints=a.drop_checkpoints)
         print(cid, "done", round(agg["total_wall_s"]), "s", flush=True)
 
 

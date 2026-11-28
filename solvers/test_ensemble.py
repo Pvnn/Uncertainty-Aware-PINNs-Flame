@@ -95,6 +95,21 @@ class PruneModelLast(unittest.TestCase):
             self.assertIn("model_last-1200.pt", os.listdir(md))
 
 
+class DropCheckpoints(unittest.TestCase):
+    def test_removes_every_checkpoint_and_keeps_other_files(self):
+        with tempfile.TemporaryDirectory() as t:
+            md = os.path.join(t, "models")
+            os.makedirs(md)
+            for name in ("final-1200.pt", "model_last-1200.pt", "model_stage1_last-5000.pt"):
+                with open(os.path.join(md, name), "wb") as f:
+                    f.write(b"x" * 1000)
+            with open(os.path.join(t, "summary.json"), "w") as f:
+                f.write("{}")
+            self.assertEqual(ensemble.drop_checkpoints(t), 3000)
+            self.assertEqual(os.listdir(md), [])
+            self.assertTrue(os.path.exists(os.path.join(t, "summary.json")))
+
+
 class RunEnsemble(unittest.TestCase):
     def test_two_members_write_records(self):
         with tempfile.TemporaryDirectory() as tmp:
