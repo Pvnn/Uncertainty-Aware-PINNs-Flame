@@ -617,6 +617,23 @@ At 25 sensors the mean lambda sd is 9.4 % (variance), 10.8 (random), 11.6 (gradi
 
 Reading. (i) Every rule that uses structure (uniform, gradient, variance) gives a lower lambda error and a lower or equal spread than random placement over the whole curve (lambda error 10.1-10.5 % against 15.9 %); (ii) variance guided by the ensemble is better than random in 4 of 5 replicates for lambda and 5 of 5 for E_a, but with five replicates the evidence is suggestive and not significant (p 0.06-0.19), and (iii) it is not better than the simple rules: the means of `uniform` and `variance` are within 0.2 percentage points of lambda sd and E_a sd and `gradient` has the lowest temperature error. The ensemble variance therefore works as a placement criterion, but this test does not show that it needs an ensemble: a space-filling or front-weighted rule does as well on this configuration. More replicates (the cost of one is 1.6 h on one CPU worker) and a placement rule from the Laplace variance would be the next tests; they are not part of the plan so far.
 
+## 5b-20. Tier 21: Case 3 coverage grid complete, 40 cases per configuration (24-28 Nov 2026)
+
+Pass 2 (cases 21-40) of the four Case 3 configurations finished on 27 Nov 23:07 (GPU, guarded anchors and members, K = 8 boot members, 320 members per configuration; member time 3.4-5.3 min). `solvers/grid_check.py`, 40 cases per configuration, leave-one-out conformal with 39 calibration cases:
+
+| config | parameter | mean abs. error | bias (t) | raw 90 % cover | RMS err / RMS sd | Spearman | 90 % width abs / norm | 95 % width abs |
+|---|---|---|---|---|---|---|---|---|
+| G2-16 | Lambda | 0.89 % | -0.04 (-0.2) | 0.82 | 1.14 | -0.00 | 4.3 / 3.8 % | 5.6 % |
+| G2-16 | E_a | 1.18 % | -0.08 (-0.3) | 0.78 | 1.28 | +0.07 | 4.8 / 8.5 | 5.8 |
+| G5-25 | Lambda | 1.86 | +0.74 (+2.1) | 0.78 | 1.08 | -0.07 | 8.1 / 9.1 | 9.0 |
+| G5-25 | E_a | 2.30 | +0.34 (+0.8) | 0.65 | 1.08 | +0.08 | 9.8 / 12.1 | 10.3 |
+| L5-25 | Lambda | 2.23 | +1.34 (+3.6) | 0.62 | 1.38 | -0.11 | 8.4 / 12.4 | 10.5 |
+| L5-25 | E_a | 2.39 | +0.15 (+0.3) | 0.82 | 1.17 | +0.45 | 9.9 / 12.3 | 14.2 |
+| G10-50 | Lambda | 3.46 | +1.46 (+2.5) | 0.75 | 1.20 | +0.15 | 13.2 / 14.0 | 13.7 |
+| G10-50 | E_a | 3.39 | +1.62 (+2.5) | 0.75 | 1.15 | +0.04 | 17.0 / 17.0 | 20.9 |
+
+Reading. (i) The conformal coverage is 0.90 / 0.95 on all eight sets again. (ii) The raw ensemble interval under-covers on Case 3 (0.62-0.82 at the 90 % level, RMS error / RMS sd 1.08-1.38): the spread is 7-38 % too small. (iii) Lambda is biased upward when the data are noisy: +0.74, +1.34 and +1.46 % at 5 % Gaussian, 5 % Laplace and 10 % Gaussian noise (t = 2.1, 3.6, 2.5 with 40 cases), none at 2 % noise (-0.04 %); E_a has +1.62 % at 10 % noise (t = 2.5). The bias is not inherited from the anchors (the G10-50 anchor errs the other way) and grows with the noise, so it is a property of the noisy inverse problem; absolute conformal intervals centred on the estimate absorb it as extra width, and an interval corrected for the signed mean error of the calibration cases (or a conformal method with asymmetric intervals such as CQR) should be narrower: this is to be tested with the calibration code. (iv) The spread predicts the case error in one set only (L5-25 E_a, Spearman +0.45, p about 0.004, one of eight tests); the other seven are between -0.11 and +0.15, so the absolute score stays the choice (the normalised width is larger in seven of eight sets). (v) Case 3 widths for lambda: 4.3 % (2 % noise, 16 sensors), 8.1 % (5 %, 25), 8.4 % (Laplace 5 %, 25), 13.2 % (10 %, 50).
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
