@@ -634,6 +634,23 @@ Pass 2 (cases 21-40) of the four Case 3 configurations finished on 27 Nov 23:07 
 
 Reading. (i) The conformal coverage is 0.90 / 0.95 on all eight sets again. (ii) The raw ensemble interval under-covers on Case 3 (0.62-0.82 at the 90 % level, RMS error / RMS sd 1.08-1.38): the spread is 7-38 % too small. (iii) Lambda is biased upward when the data are noisy: +0.74, +1.34 and +1.46 % at 5 % Gaussian, 5 % Laplace and 10 % Gaussian noise (t = 2.1, 3.6, 2.5 with 40 cases), none at 2 % noise (-0.04 %); E_a has +1.62 % at 10 % noise (t = 2.5). The bias is not inherited from the anchors (the G10-50 anchor errs the other way) and grows with the noise, so it is a property of the noisy inverse problem; absolute conformal intervals centred on the estimate absorb it as extra width, and an interval corrected for the signed mean error of the calibration cases (or a conformal method with asymmetric intervals such as CQR) should be narrower: this is to be tested with the calibration code. (iv) The spread predicts the case error in one set only (L5-25 E_a, Spearman +0.45, p about 0.004, one of eight tests); the other seven are between -0.11 and +0.15, so the absolute score stays the choice (the normalised width is larger in seven of eight sets). (v) Case 3 widths for lambda: 4.3 % (2 % noise, 16 sensors), 8.1 % (5 %, 25), 8.4 % (Laplace 5 %, 25), 13.2 % (10 %, 50).
 
+## 5b-21. Tier 22: fine-tune length ablation, PDE-only fresh ratio, clean-sensor control (28-30 Nov 2026)
+
+**Ablation (GPU).** C3-G5-25, cases 1-6, K = 8 boot members, the member recipe changed through `run_study.py --adam-steps/--lbfgs-maxiter` (guard on, checkpoints dropped). The 200/1000 row is the grid itself on the same six cases.
+
+| Adam / L-BFGS iterations | Lambda error of case mean | E_a error of case mean | Lambda spread (sd) | time per member |
+|---|---|---|---|---|
+| 50 / 500 | 1.61 % | 2.25 % | 2.50 % | 165 s |
+| 100 / 1000 | 1.68 | 2.30 | 2.38 | 307 |
+| 200 / 1000 (grid) | 1.38 | 2.41 | 2.39 | 284 |
+| 200 / 2000 | 1.51 | 2.43 | 2.34 | 469 |
+
+Reading. Longer fine-tuning does not improve the estimate: the four settings differ by about 0.3 percentage points in Lambda error, which is within the case-to-case variation of six cases. The shortest setting costs 42 % less per member than the grid recipe. Pilot result on one configuration; the grid recipe is kept (the grids were run with it), and the short setting is a candidate for a cost statement, not a changed protocol.
+
+**PDE-only fresh-point ratio (CPU).** `solvers/pde_ratio_batch.py` (uses `solvers/generalization.py`; Case 3 only): mean squared residual of the 8 PDE equations on 3 draws of 1,000 new points divided by the PDE part of the final training loss, all 320 members of C3-G5-25. Median 1.12, mean 1.15, 95th percentile 1.43, range 0.93-2.26: the physics holds off the collocation points under the fresh-point guard. Records `data/records/pde_ratio/C3-G5-25.csv`. Case 1 is not covered (another residual engine).
+
+**sigma = 0 clean-sensor control (CPU).** Case 1, noise level 0, K = 8 boot members, one case per N_obs (at level 0 all data seeds give the same file); anchors C1-G1-15, C1-G5-25, C1-G5-50 (`solvers/runs/cpu_extra/run_extra.ps1`). Error of the ensemble mean: Lambda 0.09 / 0.11 / 0.16 % and E_a 0.01 / 0.01 / 0.01 % at N_obs = 15 / 25 / 50. Without noise the error stays at the ~0.1 % level of the reference solution and the pressure model, so the errors in the noisy grids come from the noise. Records `data/records/sigma0_control/S0-{15,25,50}.csv`.
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
