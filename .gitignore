@@ -34,3 +34,6 @@ desktop.ini
 *.pdf
 # Run logs
 *.log
+
+# Manuscript (local only; not part of the repository)
+manuscript/

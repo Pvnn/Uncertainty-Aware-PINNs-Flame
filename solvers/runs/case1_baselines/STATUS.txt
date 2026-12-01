@@ -1,0 +1,8 @@
+case1 baselines started 11/28/2026 09:31:51 git 3ae3d33-dirty
+ok laplace_C1-G5-25 11-28 09:42:37
+ok dropout_anchor_C1-G5-25 11-28 09:57:27
+ok dropout_C1-G5-25 11-28 10:31:09
+ok laplace_C1-G5-50 11-28 10:41:47
+ok dropout_anchor_C1-G5-50 11-28 10:56:45
+ok dropout_C1-G5-50 11-28 11:33:11
+CASE1 BASELINES DONE 11/28/2026 11:33:11

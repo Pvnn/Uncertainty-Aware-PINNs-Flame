@@ -172,7 +172,8 @@ def train_hybrid(model, cfg=None, loss_weights=None, external_trainable_variable
     model.compile("adam", cfg.adam_lr, decay=cfg.adam_decay, loss_weights=loss_weights,
                   external_trainable_variables=ext)
     t0, c0 = _now(), pde_calls()
-    model.train(iterations=cfg.adam_steps, display_every=cfg.display_every, callbacks=callbacks,
+    model.train(iterations=cfg.adam_steps, display_every=cfg.display_every,
+                callbacks=[c for c in callbacks if not getattr(c, "lbfgs_only", False)],
                 disregard_previous_best=False, model_restore_path=model_restore_path,
                 model_save_path=model_save_path, verbose=adam_verbose)
     t1, c1 = _now(), pde_calls()

@@ -1,0 +1,13 @@
+queue3 started 11/25/2026 19:24:35 git ef3c7ad-dirty
+disk ok before baseline follow-up : 36.2 GB free (need 6) 11-25 19:24:36
+ok laplace_cases_7-20 11-25 21:40:37
+ok dropout_cases_7-20 11-25 23:32:34
+disk ok before pass2 C3-G5-25 : 17.1 GB free (need 10) 11-25 23:32:34
+ok grid_C3-G5-25_21-40 11-26 11:29:37
+disk ok before pass2 C3-G2-16 : 30.7 GB free (need 10) 11-26 11:29:37
+ok grid_C3-G2-16_21-40 11-27 00:43:23
+disk ok before pass2 C3-G10-50 : 24.6 GB free (need 10) 11-27 00:43:23
+ok grid_C3-G10-50_21-40 11-27 11:51:11
+disk ok before pass2 C3-L5-25 : 17.4 GB free (need 10) 11-27 11:51:11
+ok grid_C3-L5-25_21-40 11-27 23:07:06
+QUEUE3 DONE 11/27/2026 23:07:06

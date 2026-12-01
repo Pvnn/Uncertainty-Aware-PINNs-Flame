@@ -53,6 +53,15 @@ def make_hook(path, clean=False):
         missing = [f for f in fields if f not in used]
         if missing:
             raise ValueError(f"{os.path.basename(path)}: no observation constraint for fields {missing} (case has {names})")
+        # partial observability: an observation constraint whose field is not in the file is removed, so a hidden field is never trained on
+        full = list(case.names["ICBCOCs"])
+        base = len(ocs) - len(full)
+        drop = [i for i, n in enumerate(full) if n.startswith("OC_") and not any("OC_" + (f[2:] if f.startswith("Y_") else f) == n for f in fields)]
+        for i in reversed(drop):
+            del ocs[base + i]
+            del case.names["ICBCOCs"][i]
+        if drop:
+            print("[noisy_data] hidden (constraint removed):", [full[i] for i in drop], flush=True)
         case.n_ob = len(x)
         print(f"[noisy_data] {os.path.basename(path)} ({'clean' if clean else 'noisy'}): {len(x)} sensors, "
               f"observed {used}, noise {meta['noise_type']} {meta['noise_level']}", flush=True)
