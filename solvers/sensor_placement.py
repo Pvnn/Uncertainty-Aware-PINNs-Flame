@@ -12,6 +12,8 @@ the ensemble mean / variance of the predicted fields on the reference grid. Stra
   random    uniformly random allowed position
   uniform   middle of the largest gap between sensors (space filling)
   gradient  largest |dT/dx| of the ensemble-mean temperature (put sensors on the flame front)
+  doptimal  greedy D-optimal design from the reference solver's sensitivities (solvers/placement_rules.py; not run by default)
+  laplace   largest field variance implied by the Laplace covariance of the parameters (solvers/placement_rules.py; not run by default)
 
 Output: ``data/records/placement/<config>.csv``, one row per (replicate, strategy, step) with the parameter means, standard deviations
 and errors, the field error of the ensemble mean, the chosen position and the wall-clock; per-step arrays in ``solvers/runs/placement``.
@@ -35,6 +37,8 @@ from data_generation import build_library as BL  # noqa: E402
 from data_generation.noise_models import add_noise, noise_std  # noqa: E402
 
 STRATEGIES = ("uniform", "random", "gradient", "variance")
+MODEL_RULES = ("doptimal", "laplace")  # model-based rules (solvers/placement_rules.py): need no ensemble to choose; run with --strategies
+ALL_STRATEGIES = STRATEGIES + MODEL_RULES
 PARAMS = ("sL", "lam", "Ea")
 COLUMNS = ["replicate", "strategy", "step", "n_sensors", "new_idx", "new_x"] \
     + [f"{p}_{s}" for p in PARAMS for s in ("mean", "sd", "err_pct")] \
@@ -94,7 +98,7 @@ def to_library(score_pred, n):
     return score_pred[j]
 
 
-def choose(strategy, idx, n, preds, min_sep, rng, ref_ranges=(1.0, 1.0)):
+def choose(strategy, idx, n, preds, min_sep, rng, ref_ranges=(1.0, 1.0), model=None):
     """Next sensor (library grid index). ``preds``: dict with 'T' and 'u' arrays (K, 5001) of the current ensemble."""
     idx = sorted(idx)
     if strategy == "uniform":
@@ -106,6 +110,11 @@ def choose(strategy, idx, n, preds, min_sep, rng, ref_ranges=(1.0, 1.0)):
         raise RuntimeError("no allowed sensor position left")
     if strategy == "random":
         return int(rng.choice(np.flatnonzero(ok)))
+    if strategy in MODEL_RULES:
+        if model is None:
+            raise ValueError(f"{strategy} needs the sensitivity model (placement_rules.build)")
+        from solvers.placement_rules import choose_model_based
+        return choose_model_based(strategy, idx, model, ok)
     if strategy == "gradient":
         T = preds["T"].mean(axis=0)
         score = to_library(np.abs(np.gradient(T)), n)
@@ -155,13 +164,17 @@ def metrics_row(replicate, strategy, step, idx, new_idx, ref, res):
 
 def run_trajectory(ref, strategy, replicate, n0, n_final, min_sep, evaluate, init_res, write_row, seed=0):
     """Run one strategy from the common start; ``evaluate(strategy, replicate, idx)`` -> result dict; returns the final sensor set."""
-    rng = np.random.default_rng(np.random.SeedSequence([8_000_000, replicate, STRATEGIES.index(strategy), seed]))
+    rng = np.random.default_rng(np.random.SeedSequence([8_000_000, replicate, ALL_STRATEGIES.index(strategy), seed]))
     idx = initial_sensors(ref.n, n0)
     res = init_res
     ranges = (float(np.ptp(ref.ref["T"])), float(np.ptp(ref.ref["u"])))
+    model = None
+    if strategy in MODEL_RULES:
+        from solvers.placement_rules import build
+        model = build(ref)
     write_row(metrics_row(replicate, strategy, 0, idx, None, ref, res))
     for step in range(1, n_final - n0 + 1):
-        new = choose(strategy, idx, ref.n, res, min_sep, rng, ranges)
+        new = choose(strategy, idx, ref.n, res, min_sep, rng, ranges, model)
         idx = sorted(idx + [new])
         res = evaluate(strategy, replicate, idx)
         write_row(metrics_row(replicate, strategy, step, idx, new, ref, res))

@@ -111,5 +111,56 @@ class Trajectory(unittest.TestCase):
         self.assertEqual(set(rows[0]), set(SP.COLUMNS))
 
 
+class ModelBasedRules(unittest.TestCase):
+    """D-optimal and Laplace-variance rules on a synthetic sensitivity model (no solver)."""
+    n = 1000
+
+    def model(self):
+        from solvers.placement_rules import Model
+        x = np.linspace(0, 1, self.n)
+        # parameter 1 is seen everywhere, parameter 2 only around x = 0.8
+        gT = np.stack([np.ones(self.n), np.exp(-((x - 0.8) / 0.05) ** 2)], axis=1)
+        gu = np.stack([np.zeros(self.n), np.zeros(self.n)], axis=1)
+        sig = {"T": np.ones(self.n), "u": np.ones(self.n)}
+        return Model({"T": gT, "u": gu}, sig, {"T": 1.0, "u": 1.0})
+
+    def test_doptimal_adds_the_missing_direction(self):
+        m = self.model()
+        idx = [0, 100, 300, 500]  # only parameter 1 is informed there
+        new = SP.choose("doptimal", idx, self.n, None, 5, np.random.default_rng(0), model=m)
+        self.assertLess(abs(new / (self.n - 1) - 0.8), 0.06)
+
+    def test_laplace_picks_the_most_uncertain_prediction(self):
+        m = self.model()
+        idx = [0, 100, 300, 500]
+        new = SP.choose("laplace", idx, self.n, None, 5, np.random.default_rng(0), model=m)
+        self.assertLess(abs(new / (self.n - 1) - 0.8), 0.06)
+
+    def test_respects_separation_and_needs_a_model(self):
+        m = self.model()
+        idx = [0, 800]
+        new = SP.choose("doptimal", idx, self.n, None, 25, np.random.default_rng(0), model=m)
+        self.assertGreaterEqual(abs(new - 800), 25)
+        with self.assertRaises(ValueError):
+            SP.choose("doptimal", idx, self.n, None, 25, np.random.default_rng(0))
+
+    def test_real_sensitivities_have_the_right_shape(self):
+        from solvers.placement_rules import build
+        ref = SP.Reference("gaussian", 0.05, 0)
+        m = build(ref)
+        self.assertEqual(m.F.shape, (ref.n, 2, 2))
+        self.assertTrue(np.all(np.isfinite(m.F)))
+        # the information is largest near the flame front, and the greedy D-optimal design beats evenly spaced sensors
+        score = m.F[:, 0, 0] + m.F[:, 1, 1]
+        front = int(np.argmax(np.abs(np.gradient(ref.ref["T"]))))
+        self.assertLess(abs(int(np.argmax(score)) - front) / ref.n, 0.1)
+        from solvers.placement_rules import choose_model_based
+        idx = SP.initial_sensors(ref.n, 10)
+        even = SP.initial_sensors(ref.n, 25)
+        for _ in range(15):
+            idx = sorted(idx + [choose_model_based("doptimal", idx, m, SP.allowed_mask(ref.n, idx, 25))])
+        self.assertGreater(np.linalg.det(m.information(idx)), np.linalg.det(m.information(even)))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,6 @@
 """Calibrate at theta0, test at perturbed theta (Case 1, G5-25).
 
-    python solvers/perturbed_coverage.py
+    python solvers/perturbed_coverage.py [study]     # default study case1_perturbed; e.g. case1_perturbed_large
 
 Calibration: the 40 cases of C1-G5-25 (data/records/case1_grid, data generated at the true parameters theta0).
 Test: the cases of data/records/case1_perturbed/C1-G5-25-<corner>.csv, data generated at lambda*f_lam, Ea*f_Ea by the reference solver
@@ -45,13 +45,15 @@ def per_case(path, params):
 
 
 def main():
-    params = gc.PARAMS_CASE1
-    cal = per_case(os.path.join(ROOT, "data", "records", "case1_grid", "C1-G5-25.csv"), params)
-    files = sorted(glob.glob(os.path.join(ROOT, "data", "records", "case1_perturbed", "*.csv")))
+    study = sys.argv[1] if len(sys.argv) > 1 else "case1_perturbed"
+    case3 = "case3" in study
+    params = gc.PARAMS if case3 else gc.PARAMS_CASE1
+    cal = per_case(os.path.join(ROOT, "data", "records", "case3_grid" if case3 else "case1_grid", "C3-G5-25.csv" if case3 else "C1-G5-25.csv"), params)
+    files = sorted(glob.glob(os.path.join(ROOT, "data", "records", study, "*.csv")))
     rows = []
     pooled = {}
     for f in files:
-        corner = os.path.splitext(os.path.basename(f))[0].replace("C1-G5-25-", "")
+        corner = os.path.splitext(os.path.basename(f))[0].replace("C1-G5-25-", "").replace("C3-G5-25-", "")
         te = per_case(f, params)
         for pn in params:
             mu_c, tr_c = cal[pn]
@@ -78,7 +80,7 @@ def main():
         lo, hi = cp(k, n)
         print(f"{pn:7s} a={alpha:.2f} {kind:8s} coverage {k / n:.3f} [{lo:.2f},{hi:.2f}] ({k}/{n})")
     if rows:
-        out = os.path.join(ROOT, "data", "records", "perturbed_coverage.csv")
+        out = os.path.join(ROOT, "data", "records", "perturbed_coverage.csv" if study == "case1_perturbed" else f"{study}_coverage.csv")
         with open(out, "w", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator="\n")
             w.writeheader(); w.writerows(rows)
