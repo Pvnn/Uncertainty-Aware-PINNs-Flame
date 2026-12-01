@@ -36,6 +36,22 @@ class NoisyDataHook(unittest.TestCase):
                 np.testing.assert_array_equal(_np(ocs["OC_T"].values), T if clean else T + 3.0)
                 np.testing.assert_array_equal(_np(ocs["OC_u"].values), u if clean else u * 1.01)
 
+    def test_hidden_field_constraint_is_removed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            x = np.linspace(0.0, 0.0015, 7)
+            u = 0.5 + 0.0 * x
+            meta = {"observed_fields": ["u"], "noise_type": "gaussian", "noise_level": 0.05, "n_obs": 7}
+            p = os.path.join(tmp, "d.npz")
+            np.savez(p, x=x, idx=np.arange(7), u=u * 1.01, u_clean=u, meta=json.dumps(meta))
+            cfg = FastPinnConfig(case="case1", engine="orig", optimizer="adam", seed=1, n_iter=2, out_root=tmp, stage1_steps=1,
+                                 observation_hook=make_hook(p))
+            s, built = run(cfg, return_built=True)
+            self.assertNotIn("OC_T", built.case.names["ICBCOCs"])
+            self.assertEqual(len(built.case.icbcocs), len(built.case.names["ICBCOCs"]))
+            ocs = dict(zip(built.case.names["ICBCOCs"], built.case.icbcocs))
+            np.testing.assert_array_equal(_np(ocs["OC_u"].values), u * 1.01)
+            self.assertEqual(len(built.data.bcs), len(built.case.names["ICBCOCs"]))
+
     def test_case3_all_fields_including_species(self):
         from solvers.case3_setup import build_case3
         with tempfile.TemporaryDirectory() as tmp:

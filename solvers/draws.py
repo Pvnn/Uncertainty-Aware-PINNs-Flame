@@ -27,16 +27,17 @@ def noise_seed_for(case, noise_type, level, n_obs, data_seed):
     return 1_000_000 + int(h[:8], 16) % 2_000_000_000
 
 
-def file_name(case, noise_type, level, n_obs, data_seed):
-    return f"{case}_{noise_type}_n{int(round(level * 100)):02d}_obs{n_obs}_s{data_seed:04d}.npz"
+def file_name(case, noise_type, level, n_obs, data_seed, hide=()):
+    tag = "".join("_hide" + h for h in hide)
+    return f"{case}_{noise_type}_n{int(round(level * 100)):02d}_obs{n_obs}{tag}_s{data_seed:04d}.npz"
 
 
-def make_case_file(case, noise_type, level, n_obs, data_seed, out_dir):
+def make_case_file(case, noise_type, level, n_obs, data_seed, out_dir, hide=()):
     """Write (or reuse) the file of one case and return its path."""
     if data_seed < 1:
         raise ValueError("data_seed 0 is the official library file; draws start at 1")
     cfg = BL.CASES[case]
-    path = os.path.join(out_dir, file_name(case, noise_type, level, n_obs, data_seed))
+    path = os.path.join(out_dir, file_name(case, noise_type, level, n_obs, data_seed, hide))
     if os.path.exists(path):
         return path
     os.makedirs(out_dir, exist_ok=True)
@@ -46,7 +47,7 @@ def make_case_file(case, noise_type, level, n_obs, data_seed, out_dir):
         true = dict(cfg["true"], **{k: float(ref[v]) for k, v in cfg["true_from_ref"].items() if v in ref})
         _REF_CACHE[case] = (ref, true, cfg["ref"])
     ref, true, ref_rel = _REF_CACHE[case]
-    arrays, settings = BL.make_dataset(ref, noise_type, level, n_obs, cfg["observed"], BL.DEFAULT_HIDDEN,
+    arrays, settings = BL.make_dataset(ref, noise_type, level, n_obs, cfg["observed"], BL.DEFAULT_HIDDEN + tuple(hide),
                                        seed=noise_seed_for(case, noise_type, level, n_obs, data_seed),
                                        m_seed=cfg["mask_seed_base"] + n_obs, floor_frac=cfg["floor_frac"], label=cfg["label"])
     settings["data_seed"] = int(data_seed)

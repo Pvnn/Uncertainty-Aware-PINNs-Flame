@@ -30,6 +30,7 @@ def main():
     ap.add_argument("--drop-checkpoints", action="store_true", help="delete every member checkpoint after the run (studies that need only the records)")
     ap.add_argument("--anchor", default=None, help="anchor checkpoint (glob); not used with --scratch")
     ap.add_argument("--scratch", action="store_true", help="independent baseline: members train from scratch (Case 1)")
+    ap.add_argument("--hide", nargs="*", default=[], help="partial observability: observed fields to hide (Case 1: T or u)")
     ap.add_argument("--study", required=True)
     ap.add_argument("--config-id", required=True)
     ap.add_argument("--draws-dir", default=os.path.join(ROOT, "data", "draws"))
@@ -41,7 +42,7 @@ def main():
         raise SystemExit(f"no anchor checkpoint matches {a.anchor}")
     out_root = os.path.join(a.out_root, a.study, a.config_id)
     for s in range(a.seeds[0], a.seeds[1] + 1):
-        f = draws.make_case_file(a.case, a.noise, a.level, a.n_obs, s, a.draws_dir)
+        f = draws.make_case_file(a.case, a.noise, a.level, a.n_obs, s, a.draws_dir, tuple(a.hide))
         cid = os.path.splitext(os.path.basename(f))[0]
         if os.path.exists(os.path.join(out_root, cid, "ensemble.json")):
             print("skip", cid, flush=True)
