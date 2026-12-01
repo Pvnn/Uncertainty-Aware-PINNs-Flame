@@ -653,6 +653,18 @@ Reading. Longer fine-tuning does not improve the estimate: the four settings dif
 
 **sigma = 0 clean-sensor control (CPU).** Case 1, noise level 0, K = 8 boot members, one case per N_obs (at level 0 all data seeds give the same file); anchors C1-G1-15, C1-G5-25, C1-G5-50 (`solvers/runs/cpu_extra/run_extra.ps1`). Error of the ensemble mean: Lambda 0.09 / 0.11 / 0.16 % and E_a 0.01 / 0.01 / 0.01 % at N_obs = 15 / 25 / 50. Without noise the error stays at the ~0.1 % level of the reference solution and the pressure model, so the errors in the noisy grids come from the noise. Records `data/records/sigma0_control/S0-{15,25,50}.csv`.
 
+## 5b-22. Tier 23: partial observability, Case 1 G5-25 with T hidden (1 Dec 2026)
+
+Protocol: only u observed (25 sensors, 5 % Gaussian noise), the T observation constraint removed (`solvers/noisy_data.py`, hidden-field rule; test `test_hidden_field_constraint_is_removed`), anchor retrained on the u-only official file (30,000 Adam steps, 09:04), then 20 cases x 8 warm boot members (`solvers/runs/partial_obs/run_partial.ps1`, 4 CPU workers, 69 s per member). Records `data/records/partial_obs/C1-G5-25-hideT.csv`. Same 20 cases of C1-G5-25 with T and u for comparison:
+
+| parameter | mean abs. error T+u / u only | spread T+u / u only | raw 90 % cover T+u / u only | LOO conformal 90 % width T+u / u only |
+|---|---|---|---|---|
+| s_L | 1.18 / 1.60 % | 1.39 / 1.40 % | 0.90 / 0.75 | 4.4 / 5.4 % |
+| lambda | 11.84 / 13.90 | 12.67 / 22.15 | 0.75 / 0.85 | 46.2 / 82.0 |
+| E_a | 1.82 / 2.46 | 2.00 / 3.87 | 0.75 / 0.85 | 7.8 / 16.5 |
+
+Reading. (i) Hiding T raises the error moderately (E_a 1.8 to 2.5 %) and the calibrated interval widths by 1.2 (s_L), 1.8 (lambda) and 2.1 (E_a) times; the leave-one-out conformal coverage stays at 0.90 for all three parameters (n_cal = 19), so the calibration holds under partial observability and the intervals widen honestly. (ii) The ensemble spread grows with the missing information (lambda 12.7 to 22.2 %, E_a 2.0 to 3.9 %) and its Spearman correlation with the error is +0.40 (p = 0.08, 20 cases), against +0.38 with T and u. (iii) Gopika's least-squares check (reference/, PR #8) finds u alone identifiable and T alone not (errors of about 50 % in s_L and lambda); the u-only PINN is therefore the informative test, and T-only was not run. (iv) Classical least squares with a known solver is much tighter than our intervals on Case 1 (u only: lambda 90 % half-width 4.3 %, E_a 0.57 %, against 41 and 8 % here); the PINN value lies in Case 3, in speed and in generality, not in Case 1 accuracy.
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
