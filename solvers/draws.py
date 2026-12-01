@@ -27,17 +27,20 @@ def noise_seed_for(case, noise_type, level, n_obs, data_seed):
     return 1_000_000 + int(h[:8], 16) % 2_000_000_000
 
 
-def file_name(case, noise_type, level, n_obs, data_seed, hide=()):
-    tag = "".join("_hide" + h for h in hide)
+def file_name(case, noise_type, level, n_obs, data_seed, hide=(), perturb=None):
+    tag = "".join("_hide" + h for h in hide) + ("" if perturb is None else "_pert%.2f_%.2f" % tuple(perturb))
     return f"{case}_{noise_type}_n{int(round(level * 100)):02d}_obs{n_obs}{tag}_s{data_seed:04d}.npz"
 
 
-def make_case_file(case, noise_type, level, n_obs, data_seed, out_dir, hide=()):
-    """Write (or reuse) the file of one case and return its path."""
+def make_case_file(case, noise_type, level, n_obs, data_seed, out_dir, hide=(), perturb=None):
+    """Write (or reuse) the file of one case and return its path.
+
+    ``perturb=(f_lam, f_Ea)`` (Case 1 only): the data come from the Case 1 reference solver (reference/case1_solver.py) run at
+    lambda * f_lam and Ea * f_Ea instead of the stored reference, and ``true_params`` hold those perturbed values and the solver's sL."""
     if data_seed < 1:
         raise ValueError("data_seed 0 is the official library file; draws start at 1")
     cfg = BL.CASES[case]
-    path = os.path.join(out_dir, file_name(case, noise_type, level, n_obs, data_seed, hide))
+    path = os.path.join(out_dir, file_name(case, noise_type, level, n_obs, data_seed, hide, perturb))
     if os.path.exists(path):
         return path
     os.makedirs(out_dir, exist_ok=True)
@@ -47,6 +50,16 @@ def make_case_file(case, noise_type, level, n_obs, data_seed, out_dir, hide=()):
         true = dict(cfg["true"], **{k: float(ref[v]) for k, v in cfg["true_from_ref"].items() if v in ref})
         _REF_CACHE[case] = (ref, true, cfg["ref"])
     ref, true, ref_rel = _REF_CACHE[case]
+    if perturb is not None:
+        if case != "case1":
+            raise ValueError("perturbed parameters are implemented for Case 1 only")
+        key = (case, tuple(perturb))
+        if key not in _REF_CACHE:
+            from reference import case1_solver as S
+            lam, ea = true["lam"] * perturb[0], true["Ea"] * perturb[1]
+            x, T, u, sL = S.solve(lam, ea)
+            _REF_CACHE[key] = ({"x": x, "T": T, "u": u}, {"lam": lam, "Ea": ea, "sL": sL}, "reference/case1_solver.py lam*%.3f Ea*%.3f" % tuple(perturb))
+        ref, true, ref_rel = _REF_CACHE[key]
     arrays, settings = BL.make_dataset(ref, noise_type, level, n_obs, cfg["observed"], BL.DEFAULT_HIDDEN + tuple(hide),
                                        seed=noise_seed_for(case, noise_type, level, n_obs, data_seed),
                                        m_seed=cfg["mask_seed_base"] + n_obs, floor_frac=cfg["floor_frac"], label=cfg["label"])
