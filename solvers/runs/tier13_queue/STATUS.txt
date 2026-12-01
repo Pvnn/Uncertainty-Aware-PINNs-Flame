@@ -1,0 +1,23 @@
+started 11/20/2026 22:14:36 git c06e8c9-dirty
+ok balance_mean_anchor 22:32:16
+ok balance_mean_warm_s301 22:35:53
+ok balance_mean_warm_s302 22:39:48
+ok balance_mean_warm_s303 22:43:23
+ok balance_mean_warm_s304 22:46:56
+ok balance_mean_warm_s305 22:50:36
+ok balance_mean_warm_s306 22:54:09
+ok balance_mean_warm_s307 22:57:42
+ok balance_mean_warm_s308 23:01:19
+ok fixed1000_anchor 23:18:35
+ok fixed1000_warm_s301 23:22:09
+ok fixed1000_warm_s302 23:25:41
+ok fixed1000_warm_s303 23:29:11
+ok fixed1000_warm_s304 23:32:45
+ok fixed1000_warm_s305 23:36:14
+ok fixed1000_warm_s306 23:39:47
+ok fixed1000_warm_s307 23:43:23
+ok fixed1000_warm_s308 23:46:55
+ok adam50k_s43_s44 03:44:12
+ok baseline_s43 12:03:32
+ok baseline_s44 19:50:11
+ALL DONE 11/21/2026 19:50:11

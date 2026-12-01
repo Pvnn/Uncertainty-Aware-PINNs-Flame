@@ -1,0 +1,10 @@
+queue4 started 11/28/2026 09:31:51 git 3ae3d33-dirty
+disk ok before G10-50 baselines : 11.8 GB free (need 5) 11-28 09:31:51
+ok dropout_anchor_G10-50 11-28 09:38:54
+ok laplace_G10-50_cases_1-20 11-28 12:28:52
+ok dropout_G10-50_cases_1-20 11-28 14:55:51
+disk ok before ablation : 9.1 GB free (need 5) 11-28 14:55:51
+ok ablation_C3-G5-25-a50l500 11-28 17:08:17
+ok ablation_C3-G5-25-a100l1000 11-28 21:14:19
+ok ablation_C3-G5-25-a200l2000 11-29 03:30:11
+QUEUE4 DONE 11/29/2026 03:30:11

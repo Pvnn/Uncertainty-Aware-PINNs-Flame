@@ -1,0 +1,35 @@
+case1 grid started 11/23/2026 07:43:18
+case1 grid started 11/23/2026 07:44:28
+case1 grid started 11/23/2026 07:45:49
+ok anchor_C1-G5-25 11-23 08:00:43
+ok anchor_C1-G2-25 11-23 08:00:44
+ok anchor_C1-G5-50 11-23 08:01:13
+ok anchor_C1-G2-50 11-23 08:01:16
+ok grid_C1-G2-25 11-23 10:39:02
+ok grid_C1-G5-25 11-23 10:39:26
+ok grid_C1-G2-50 11-23 10:44:59
+ok grid_C1-G5-50 11-23 10:45:18
+cpu batch 2 (cases 21-40 + Laplace) started 11/25/2026 07:25:47
+ok laplace_C1-G5-25 11-25 07:39:08
+ok laplace_C1-G5-50 11-25 07:50:59
+ok grid_C1-G2-25_21-40 11-25 10:10:24
+ok grid_C1-G5-25_21-40 11-25 10:10:47
+ok grid_C1-G2-50_21-40 11-25 10:14:36
+ok grid_C1-G5-50_21-40 11-25 10:15:11
+tier B started 11/25/2026 17:55:02 (4 workers x 2 configurations)
+ok anchor_C1-G1-15 11-25 18:09:53
+ok anchor_C1-L5-25 11-25 18:10:04
+ok anchor_C1-G1-25 11-25 18:10:13
+ok anchor_C1-G1-50 11-25 18:10:52
+ok grid_C1-G1-15_1-40 11-25 23:08:03
+ok grid_C1-L5-25_1-40 11-25 23:12:29
+ok grid_C1-G1-25_1-40 11-25 23:13:54
+ok anchor_C1-G10-15 11-25 23:21:57
+ok grid_C1-G1-50_1-40 11-25 23:25:13
+ok anchor_C1-L5-50 11-25 23:27:13
+ok anchor_C1-G10-25 11-25 23:28:00
+ok anchor_C1-G10-50 11-25 23:39:52
+ok grid_C1-G10-15_1-40 11-26 04:27:05
+ok grid_C1-G10-25_1-40 11-26 04:35:25
+ok grid_C1-L5-50_1-40 11-26 04:45:03
+ok grid_C1-G10-50_1-40 11-26 04:51:51

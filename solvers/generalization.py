@@ -49,21 +49,26 @@ def l2re(pred, ref):
     return float(np.linalg.norm(pred - ref) / np.linalg.norm(ref) * 100.0)
 
 
-def _load_baseline(ck, run_dir, built, scales):
+def _load_baseline(ck, run_dir, built, scales, step=None):
     """Phase 1 checkpoints (DeepXDE's own files) hold only the network; the inferred parameters are in the last row of
     parameters_history.csv (physical values; the step must match the checkpoint)."""
     H.load_checkpoint(ck, built.net)
     with open(os.path.join(run_dir, "parameters_history.csv")) as f:
         rows = [r for r in csv.reader(f) if r and not r[0].lstrip().startswith(("#", "e", "s"))]
+    if step is not None:  # parameters at an intermediate step (e.g. the end of the Adam phase of a hybrid run)
+        sel = [r for r in rows if int(float(r[0])) == int(step)]
+        if not sel:
+            raise ValueError(f"no parameters row for step {step}")
+        rows = sel
     step, lam, ea = (float(v) for v in rows[-1][:3])
     stem = os.path.basename(ck)
-    assert str(int(step)) in stem, f"last parameters row is step {int(step)} but the checkpoint is {stem}"
+    assert str(int(step)) in stem, f"parameters row is step {int(step)} but the checkpoint is {stem}"
     with torch.no_grad():
         built.para_dict["pCurv"].fill_(lam * scales["pCurv"])
         built.para_dict["Ea1"].fill_(ea * scales["Ea1"])
 
 
-def check(run_dir, legacy_pressure=False, draws=5, n=1000, sim_cache={}, checkpoint=None):
+def check(run_dir, legacy_pressure=False, draws=5, n=1000, sim_cache={}, checkpoint=None, step=None):
     ck = checkpoint or H.latest_checkpoint(run_dir, "final") or sorted(glob.glob(os.path.join(run_dir, "models", "final-*.pt")))[-1]
     args, case, net = build_case3(n_ob=16, noise_level=0.0)
     if not legacy_pressure:
@@ -72,7 +77,7 @@ def check(run_dir, legacy_pressure=False, draws=5, n=1000, sim_cache={}, checkpo
     if (torch.load(ck, map_location="cpu").get("extra") or {}).get("external_variables"):
         _warm_start(ck, built)
     else:
-        _load_baseline(ck, run_dir, built, args.scales)
+        _load_baseline(ck, run_dir, built, args.scales, step)
     net.eval()
     ode = make_ode(case, net, "v1")
 
@@ -145,11 +150,12 @@ def main():
     ap.add_argument("--draws", type=int, default=5)
     ap.add_argument("--n", type=int, default=1000)
     ap.add_argument("--checkpoint", default=None, help="checkpoint to load (default: final-*.pt of the run); one per run folder")
+    ap.add_argument("--step", type=int, default=None, help="with a model_last-N.pt checkpoint: the parameters row N to use")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
     out = []
     for r in a.runs:
-        s = check(r.rstrip("/\\"), a.legacy_pressure, a.draws, a.n, checkpoint=a.checkpoint)
+        s = check(r.rstrip("/\\"), a.legacy_pressure, a.draws, a.n, checkpoint=a.checkpoint, step=a.step)
         out.append(s)
         fp = s["fresh_point_pde_loss"]
         print(f"{os.path.basename(r.rstrip('/'))}: Lambda {s['Lambda']['error_pct']:.3f} %  Ea {s['Ea']['error_pct']:.3f} %  "
