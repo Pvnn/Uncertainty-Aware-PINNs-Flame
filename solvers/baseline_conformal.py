@@ -5,7 +5,7 @@
 Per method (warm ensemble K = 8, Laplace parameters-only and last-layer, MC dropout) and per parameter: raw coverage of
 mean +- 1.645 sd; Spearman(sd, |error|); and leave-one-out split-conformal at alpha 0.10 and 0.05 with the ABSOLUTE score
 (|true - estimate|, so it depends on the point estimate only) and the NORMALISED score (|true - estimate| / sd of the method), with the
-mean width as % of the true value. Both always cover at the nominal level; the width is what differs. Leave-one-out uses N - 1
+mean width as % of the true value. Leave-one-out coverage equals ceil(n(1-alpha))/n for any scores, so it is not a test; the width is what differs. Leave-one-out uses N - 1
 calibration cases (>= 19 are needed for alpha 0.05).
 """
 import csv

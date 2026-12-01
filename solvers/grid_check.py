@@ -124,7 +124,7 @@ def conformal_block(mu, sd, tr, err, alpha_list=(0.1, 0.05), reps=2000, seed=0):
                 cov.append(float(lo[0] <= tr[i] <= hi[0])); wid.append(hi[0] - lo[0])
             cov = np.array(cov)
             ok = ~np.isnan(cov)
-            line = f"alpha {alpha:.2f} {name} LOO: coverage {np.nanmean(cov):.2f} (n_cal {n-1}, min needed {need})"
+            line = f"alpha {alpha:.2f} {name} LOO: coverage {np.nanmean(cov):.2f} [by construction, not a test; use solvers/split_coverage.py] (n_cal {n-1}, min needed {need})"
             if ok.any():
                 line += f", mean width {np.mean(wid)/abs(tr[0])*100:.2f} % of true"
             # repeated random 50/50 splits
