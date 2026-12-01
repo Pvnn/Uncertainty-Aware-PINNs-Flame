@@ -1,0 +1,8 @@
+queued 12-01 10:31:20, waiting for the fresh-seed run
+fresh-seed run finished, starting workers 12-01 11:17:40
+post-run queued 12-01 11:23:00
+ok lp_em 1-10 12-01 12:31:37
+ok lm_em 1-10 12-01 12:32:09
+ok lp_ep 1-10 12-01 12:32:17
+ok lm_ep 1-10 12-01 12:32:25
+POST-RUN DONE 12-01 12:33:21
