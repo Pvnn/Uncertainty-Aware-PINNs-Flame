@@ -710,6 +710,23 @@ Pooled over the four corners: 0.717 (86/120) at alpha 0.10 and 0.742 at alpha 0.
 
 In the corner lambda x 1.30, E_a x 0.90 (s_L = 0.51, 49 % above theta0) the warm-started members do not converge to the truth (errors of 71 % in lambda and 37 % in E_a). The failure is flagged by the fit itself: the mean final training objective of the case is 6.1 (median; range 3.8-8.7) against a maximum of 0.177 over the 40 calibration cases, so **10 of 10 failing cases exceed the largest calibration score**, and none of the 30 cases of the other corners does except 1 of 10 in corner (0.70, 0.90) (0.195 against 0.177); the ensemble lambda spread is 30 % there against 9-14 %. The objective does not rank cases inside the calibration range (Tier 16 item 7, Tier 25), but it works as an out-of-range flag. A case whose training objective is above the largest value seen in calibration should not receive an interval.
 
+## 5b-27. Tier 28: Case 3 calibrated at theta0 and tested at perturbed E_a; D-optimal and Laplace-variance placement (2 Dec 2026)
+
+**Case 3 at perturbed E_a (GPU, `solvers/runs/gpu_queue6`, 07:34-21:20, 313-336 s per member).** Cantera counterflow flames at E_a x 0.95 and x 1.05 (`solvers/case3_perturbed.py`; Lambda follows from E_a: +8.0 % and -6.2 %; the generator reproduces the stored reference exactly at factor 1.0), Gaussian 5 %, 25 sensors, 10 cases per corner, K = 8 warm members from the unchanged G5-25 anchor, calibration on the 40 grid cases of C3-G5-25 at theta0 (`solvers/perturbed_coverage.py case3_perturbed`, records `data/records/case3_perturbed/`). Coverage of the absolute interval pooled over both corners (20 test cases per parameter): at alpha 0.10 Lambda 0.90 (18/20) and E_a 1.00 (20/20), together 0.95 (38/40); at alpha 0.05 Lambda 0.95 (19/20), E_a 1.00 (20/20). Mean absolute errors stay at the calibration level (Lambda 1.75 % in both corners against 1.86 % at theta0; E_a 1.75 and 1.49 % against 2.30 %); the signed Lambda error is +1.7 % in both corners, the same upward bias as at theta0 (Tier 25 item 4). The out-of-range flag of Tier 27 stays quiet: the mean fresh-point objective of the cases exceeds the largest of the 40 grid cases (13.6) in 1 of 10 cases at x 0.95 and in 0 of 10 at x 1.05 (train objective: 1 and 0), no failures to flag. The shifts are small (E_a 5 %, as in the Case 1 test of Tier 26); larger Case 3 shifts were not run.
+
+**D-optimal and Laplace-variance placement (CPU, `solvers/runs/placement`, `solvers/placement_rules.py`, `solvers/placement_analysis.py`).** Replicates 0-4, 15 added sensors from 10 to 25, K = 6 members per step, paired with the four existing rules (same noise, same starting sensors). Mean over the 15 steps, then over the five replicates:
+
+| quantity | uniform | random | gradient | variance | D-optimal | Laplace-var. |
+|---|---|---|---|---|---|---|
+| lambda ensemble sd (%) | 16.26 | 20.30 | 16.98 | 16.46 | 20.17 | 18.50 |
+| E_a ensemble sd (%) | 2.41 | 2.70 | 2.66 | 2.33 | 3.10 | 2.86 |
+| lambda abs. error (%) | 10.13 | 15.88 | 10.48 | 10.38 | 16.52 | 11.90 |
+| E_a abs. error (%) | 1.64 | 2.23 | 1.62 | 1.51 | 2.50 | 1.91 |
+| lambda sd at 25 sensors (%) | 17.41 | 16.51 | 11.55 | 8.49 | 14.41 | 8.99 |
+| E_a sd at 25 sensors (%) | 2.26 | 2.17 | 1.77 | 1.36 | 2.04 | 1.35 |
+
+Reading. (i) The classical D-optimal design is no better than random sensors (lambda error 16.5 against 15.9 %) and worse than uniform in 5 of 5 replicates (lambda error and E_a error), because it packs sensors at the flame front, where the linearised sensitivity at theta0 is largest, and leaves the burnt gas uncovered. (ii) The Laplace-variance rule, which needs no ensemble to choose a sensor, behaves like the ensemble-variance rule at the end of the trajectory (25 sensors: lambda sd 9.0 against 8.5 %, E_a sd 1.35 against 1.36 %, both far below uniform 17.4 / 2.26) but its error averaged over the steps (11.9 %) is above that of uniform and variance (10.1, 10.4 %). (iii) Only five replicates exist for these two rules (sign-test two-sided p at best 0.06); the first four rules have ten (Tier 20).
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,

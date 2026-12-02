@@ -6,3 +6,4 @@ placement batch 2 started 11/28/2026 09:31:51 (replicates 5-9, 3 workers)
 ok worker 7 11-28 15:09:48
 ok worker 5 8 11-28 20:10:25
 ok worker 6 9 11-28 20:13:56
+ok model rules 0 1 2 3 4 12-02 16:41:59
