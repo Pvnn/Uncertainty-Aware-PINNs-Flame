@@ -725,7 +725,22 @@ In the corner lambda x 1.30, E_a x 0.90 (s_L = 0.51, 49 % above theta0) the warm
 | lambda sd at 25 sensors (%) | 17.41 | 16.51 | 11.55 | 8.49 | 14.41 | 8.99 |
 | E_a sd at 25 sensors (%) | 2.26 | 2.17 | 1.77 | 1.36 | 2.04 | 1.35 |
 
-Reading. (i) The classical D-optimal design is no better than random sensors (lambda error 16.5 against 15.9 %) and worse than uniform in 5 of 5 replicates (lambda error and E_a error), because it packs sensors at the flame front, where the linearised sensitivity at theta0 is largest, and leaves the burnt gas uncovered. (ii) The Laplace-variance rule, which needs no ensemble to choose a sensor, behaves like the ensemble-variance rule at the end of the trajectory (25 sensors: lambda sd 9.0 against 8.5 %, E_a sd 1.35 against 1.36 %, both far below uniform 17.4 / 2.26) but its error averaged over the steps (11.9 %) is above that of uniform and variance (10.1, 10.4 %). (iii) Only five replicates exist for these two rules (sign-test two-sided p at best 0.06); the first four rules have ten (Tier 20).
+Reading. (i) The classical D-optimal design is no better than random sensors (lambda error 16.5 against 15.9 %) and worse than uniform in 5 of 5 replicates (lambda error and E_a error), because it packs sensors at the flame front, where the linearised sensitivity at theta0 is largest, and leaves the burnt gas uncovered. (ii) The Laplace-variance rule, which needs no ensemble to choose a sensor, behaves like the ensemble-variance rule at the end of the trajectory (25 sensors: lambda sd 9.0 against 8.5 %, E_a sd 1.35 against 1.36 %, both far below uniform 17.4 / 2.26) but its error averaged over the steps (11.9 %) is above that of uniform and variance (10.1, 10.4 %). (iii) Only five replicates existed for these two rules at this point (sign-test two-sided p at best 0.06); the update below uses all ten and changes reading (ii).
+
+**Update with all 10 replicates (3 Dec 2026, 21:17; replicates 5-9 of the two rules finished 15:38-18:57; `solvers/placement_analysis.py`, all six rules, 10 replicates, mean over the 15 steps, then over replicates). This supersedes the five-replicate table and reading above.**
+
+| quantity | uniform | random | gradient | variance | D-optimal | Laplace-var. |
+|---|---|---|---|---|---|---|
+| lambda ensemble sd (%) | 17.28 | 21.74 | 17.74 | 14.08 | 20.84 | 20.08 |
+| E_a ensemble sd (%) | 2.55 | 3.19 | 3.06 | 2.09 | 3.15 | 2.96 |
+| lambda abs. error (%) | 11.74 | 15.92 | 12.52 | 10.86 | 13.77 | 13.54 |
+| E_a abs. error (%) | 1.80 | 2.19 | 2.28 | 1.54 | 2.20 | 2.10 |
+| lambda sd at 25 sensors (%) | 17.41 | 16.51 | 11.55 | 8.49 | 17.59 | 13.32 |
+| E_a sd at 25 sensors (%) | 2.26 | 2.17 | 1.77 | 1.36 | 2.40 | 1.88 |
+
+Paired differences (mean, replicates where the first rule is better): variance minus random, lambda sd -7.66 (9/10, p = 0.004), E_a sd -1.09 (10/10, p = 0.002), lambda error -5.06 (7/10, p = 0.084), E_a error -0.65 (7/10, p = 0.072); D-optimal minus uniform, lambda error +2.03 (better in 3/10), E_a error +0.40 (3/10); D-optimal minus variance, lambda error +2.91 (better in 3/10), lambda sd +6.76 (1/10).
+
+Reading. (i) With ten replicates the ensemble-variance rule is the best of the six on both ensemble spreads, and the lowest on the errors; it ranks first in the per-replicate comparison of lambda sd in 6 of 10 replicates (uniform 2, gradient 1, random 1). (ii) The Laplace-variance rule does **not** match it: lambda sd at 25 sensors is 13.3 against 8.5 % (the five-replicate agreement of 9.0 against 8.5 % was a small-sample result), and its spread and error averaged over the steps are no better than random placement (lambda sd 20.1 against 21.7 %, error 13.5 against 15.9 %) and worse than uniform. (iii) The classical D-optimal design is worse than uniform in 7 of 10 replicates for the lambda error and is at the level of random placement (lambda error 13.8 against 15.9 %, sd 17.6 against 16.5 % at 25 sensors): it packs sensors at the flame front. (iv) Uniform sensors remain the strongest simple rule on the error: 11.7 % against 10.9 % for variance (p of the paired difference not significant); the claim that ensemble variance beats a space-filling layout is not supported by the error, only by the spread.
 
 ## 5c. Interface requests and open items for teammates
 
