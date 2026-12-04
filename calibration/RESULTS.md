@@ -105,5 +105,7 @@ At n = 40 the Clopper-Pearson 95 % intervals are [0.873, 0.971] (level 0.90) and
 - Inside the 40-case grid (44 sets, test = the cases not drawn) the mean coverage equals k/(n+1) (0.910, 0.904,
   0.904 at 0.90; 0.952, 0.967 at 0.95). That is a counting identity for random subsets, so it cannot validate
   calibration, and its spread column is dominated by the small test set.
+- The "covered/tested" counts in `sample_size_output.txt` for n < 40 (for example 56483/60000) pool 500 calibration draws over the
+  same 120 fresh decisions, so they are repeated tests of the same cases. The evidence is the 120 decisions of the n = 40 row.
 - Only two Case 1 configurations have fresh cases, and the 3 parameters of one case are correlated, so the pooled
   counts are optimistic.
