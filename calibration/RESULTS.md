@@ -76,3 +76,36 @@ loads with plain np.load and needs no extra code.
 - This is a measurement-level check inside ONE noise realisation per configuration. It does not
   test parameter-level calibration, which needs many inversion cases per configuration
   (see SPLIT_DESIGN.md).
+
+
+  ## Sample-size study (A2)
+`python -m calibration.sample_size data/records/case1_grid data/records/case3_grid --fresh data/records/case1_fresh --repeats 500`
+(output in `sample_size_output.txt`; numpy `default_rng` seed 0, 500 random calibration draws per cell; Windows,
+i5-12450H, 16 GB; Python 3.11, numpy 2.4.6, scipy 1.17.1)
+
+Absolute-score conformal, residual |truth - mean of 8 members|. n calibration cases are drawn from the 40 grid
+cases and tested on the 20 fresh cases (seeds 41-60) of C1-G5-25 and C1-G5-50 (6 sets):
+
+| level | n cal | coverage (mean) | sd across draws | width / abs(truth) |
+|---|---|---|---|---|
+| 0.90 | 5 | no finite band (needs 9 or more) | | |
+| 0.90 | 10 | 0.941 | 0.060 | 0.179 |
+| 0.90 | 20 | 0.939 | 0.034 | 0.170 |
+| 0.90 | 30 | 0.934 | 0.020 | 0.162 |
+| 0.90 | 40 | 0.933 (112/120) | single set | 0.160 |
+| 0.95 | 5, 10 | no finite band (needs 19 or more) | | |
+| 0.95 | 20 | 0.973 | 0.028 | 0.204 |
+| 0.95 | 30 | 0.986 | 0.014 | 0.216 |
+| 0.95 | 40 | 0.975 (117/120) | single set | 0.210 |
+
+At n = 40 the Clopper-Pearson 95 % intervals are [0.873, 0.971] (level 0.90) and [0.929, 0.995] (level 0.95).
+- A finite band needs at least 9 calibration cases at the 90 % level and 19 at the 95 % level.
+- The spread of coverage across calibration draws falls with n (0.060, 0.034, 0.020 at level 0.90). The 95 % band
+  does not get narrower with n: with 20 or 30 cases it is set by the largest calibration residual.
+- Inside the 40-case grid (44 sets, test = the cases not drawn) the mean coverage equals k/(n+1) (0.910, 0.904,
+  0.904 at 0.90; 0.952, 0.967 at 0.95). That is a counting identity for random subsets, so it cannot validate
+  calibration, and its spread column is dominated by the small test set.
+- The "covered/tested" counts in `sample_size_output.txt` for n < 40 (for example 56483/60000) pool 500 calibration draws over the
+  same 120 fresh decisions, so they are repeated tests of the same cases. The evidence is the 120 decisions of the n = 40 row.
+- Only two Case 1 configurations have fresh cases, and the 3 parameters of one case are correlated, so the pooled
+  counts are optimistic.

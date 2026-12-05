@@ -1,0 +1,30 @@
+
+TEST = fresh cases (seeds 41-60), calibration drawn from the 40 grid cases
+sets averaged: 6
+ alpha n_cal  finite  cov mean  cov sd    W/|y|   covered/tested
+  0.10     5    0.00                     no finite band (n < 9)
+  0.10    10    1.00     0.941   0.060    0.179      56483/60000
+  0.10    20    1.00     0.939   0.034    0.170      56314/60000
+  0.10    30    1.00     0.934   0.020    0.162      56050/60000
+  0.10    40    1.00     0.933     nan    0.160          112/120
+  0.05     5    0.00                    no finite band (n < 19)
+  0.05    10    0.00                    no finite band (n < 19)
+  0.05    20    1.00     0.973   0.028    0.204      58405/60000
+  0.05    30    1.00     0.986   0.014    0.216      59153/60000
+  0.05    40    1.00     0.975     nan    0.210          117/120
+
+TEST = the grid cases not drawn (calibration and test both from the 40-case grid)
+sets averaged: 44
+ alpha n_cal  finite  cov mean  cov sd    W/|y|   covered/tested
+  0.10     5    0.00                     no finite band (n < 9)
+  0.10    10    1.00     0.910   0.096    0.175    600698/660000
+  0.10    20    1.00     0.904   0.090    0.160    397654/440000
+  0.10    30    1.00     0.904   0.104    0.153    198840/220000
+  0.05     5    0.00                    no finite band (n < 19)
+  0.05    10    0.00                    no finite band (n < 19)
+  0.05    20    1.00     0.952   0.065    0.206    419002/440000
+  0.05    30    1.00     0.967   0.064    0.225    212832/220000
+
+fresh, n = 40 pooled (one calibration set): covered/tested with Clopper-Pearson 95 %:
+  alpha 0.10: 112/120 = 0.933  [0.873, 0.971]  (the 3 parameters of a case are correlated)
+  alpha 0.05: 117/120 = 0.975  [0.929, 0.995]  (the 3 parameters of a case are correlated)
