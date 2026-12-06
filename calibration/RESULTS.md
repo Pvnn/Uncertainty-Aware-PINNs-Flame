@@ -109,3 +109,20 @@ At n = 40 the Clopper-Pearson 95 % intervals are [0.873, 0.971] (level 0.90) and
   same 120 fresh decisions, so they are repeated tests of the same cases. The evidence is the 120 decisions of the n = 40 row.
 - Only two Case 1 configurations have fresh cases, and the 3 parameters of one case are correlated, so the pooled
   counts are optimistic.
+
+  ## Mondrian test 1 (A2): negative result
+`python -m calibration.mondrian_test1 data/records/case1_grid data/records/case3_grid`
+(output in `mondrian_test1_output.txt`; 500 draws, seed 0, level 0.90 only). Pass rule fixed in SPLIT_DESIGN.md before the run.
+
+Category = noise level, pool = other Gaussian configurations of the same case and noise level, relative errors, 10 own cases
+(plus pool) as calibration, the other 30 own cases as test. Case 1 only (30 sets); Case 3 has no pool.
+
+| | own-only (10 cases) | Mondrian |
+|---|---|---|
+| pooled coverage | 0.910 | 0.884 (CP 0.862-0.905, n_eff 900, indicative) |
+| mean width ratio | 1 | 1.028 |
+
+Verdict: FAIL (coverage below 0.90 and no narrower). Per-cell results depend on the number of sensors: at 15 sensors
+the pooled band is 30-40 % too narrow (coverage 0.75-0.85), at 50 sensors it is 1.1-1.9 times wider (coverage
+0.96-1.00). Pooling across sensor counts mixes error scales; noise level alone is not a valid Mondrian category.
+(Observation made after the run, exploratory.)
