@@ -140,3 +140,24 @@ no interaction term tested.
 Clean-sensor control (sigma = 0, one case x 8 members per sensor count; spread uncertain by about +/-25 %): the member spread is 0.3 to 5 % of the
 spread at 1 % noise (E_a 0.019, 0.012, 0.009 % at 15, 25, 50 sensors), and the relative error is at most 0.16 %. Within this grid the spread is
 almost entirely noise-driven; fewer sensors enlarge it by amplifying noise, not through a separate noise-independent term.
+
+## Noise-level shift test (A3, C-H)
+`python -m calibration.shift_noise_level data/records/case1_grid data/records/case3_grid`
+(output in `shift_noise_level_output.txt`). Pass rule fixed in SPLIT_DESIGN.md (commit 97d50d5) before the run.
+
+Source = all 40 cases of one Gaussian configuration, target = all 40 cases of another configuration of the same case (ordered pairs,
+relative errors, 3 parameters pooled). Scale-normalised score |rel. err| / s with s = sigma / sqrt(N_obs); exponents (1, -1/2) fixed in advance, not refitted
+(the scaling fit had already shown them consistent). Primary set: Case 1, same N_obs, different noise level (26 ordered pairs x 3 parameters).
+
+| level | direction | unscaled coverage | scaled coverage | scaled / own width |
+|---|---|---|---|---|
+| 0.90 | harder | 0.370 | 0.917 | 1.07 |
+| 0.90 | easier | 0.999 | 0.884 | 0.97 |
+| 0.95 | harder | 0.463 | 0.966 | 1.06 |
+| 0.95 | easier | 0.999 | 0.943 | 1.01 |
+
+Verdict: PASS (every scaled coverage within +/-0.03 of nominal, mean width ratio 1.02 and 1.03). The unscaled band fails in both directions: calibrated on a lower
+noise level it covers 37 % at the 90 % level, calibrated on a higher one it covers about 100 % with a band 4.6 to 4.9 times wider than needed.
+Weakest cells: targets at 1 % noise reached from higher noise (G10-50 to G1-50 0.808, G2-50 to G1-50 0.792 at 90 %); not explained.
+Shifts in N_obs at fixed sigma give 0.895 to 0.954 scaled coverage. Case 3 (6 cells, sigma and N_obs both change): 0.887 to 0.958, exploratory.
+Limitation: the target noise level must be known or estimated. Clopper-Pearson intervals are indicative because decisions share calibration and test cases.
