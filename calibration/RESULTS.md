@@ -126,3 +126,17 @@ Verdict: FAIL (coverage below 0.90 and no narrower). Per-cell results depend on 
 the pooled band is 30-40 % too narrow (coverage 0.75-0.85), at 50 sensors it is 1.1-1.9 times wider (coverage
 0.96-1.00). Pooling across sensor counts mixes error scales; noise level alone is not a valid Mondrian category.
 (Observation made after the run, exploratory.)
+
+## Scaling of spread, error and band width (A3, objective 4 / C-E)
+`python -m calibration.scaling data/records/case1_grid --control data/records/sigma0_control`
+(output in `scaling_output.txt`). Case 1 Gaussian grid, 10 configurations x 3 parameters; per-configuration relative quantities
+(mean member spread, rmse, 95 % absolute-score conformal half-width over all 40 cases). OLS of log y on log sigma and log N_obs, 95 % t intervals, df = 7.
+
+Spread is proportional to sigma (exponent 0.98 to 1.05, intervals contain 1 for all three parameters) and falls as about N_obs^-0.5
+(exponent -0.52 to -0.64, intervals contain -0.5); R2 0.993 to 0.996. rmse and width95 give consistent exponents with wider
+intervals (sigma 0.92 to 1.05, N_obs -0.40 to -0.71, R2 0.96 to 0.99). Caveats: 10 points per fit, 15 sensors only at 1 % and 10 % noise,
+no interaction term tested.
+
+Clean-sensor control (sigma = 0, one case x 8 members per sensor count; spread uncertain by about +/-25 %): the member spread is 0.3 to 5 % of the
+spread at 1 % noise (E_a 0.019, 0.012, 0.009 % at 15, 25, 50 sensors), and the relative error is at most 0.16 %. Within this grid the spread is
+almost entirely noise-driven; fewer sensors enlarge it by amplifying noise, not through a separate noise-independent term.
