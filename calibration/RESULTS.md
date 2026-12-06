@@ -78,7 +78,7 @@ loads with plain np.load and needs no extra code.
   (see SPLIT_DESIGN.md).
 
 
-  ## Sample-size study (A2)
+## Sample-size study (A2)
 `python -m calibration.sample_size data/records/case1_grid data/records/case3_grid --fresh data/records/case1_fresh --repeats 500`
 (output in `sample_size_output.txt`; numpy `default_rng` seed 0, 500 random calibration draws per cell; Windows,
 i5-12450H, 16 GB; Python 3.11, numpy 2.4.6, scipy 1.17.1)
