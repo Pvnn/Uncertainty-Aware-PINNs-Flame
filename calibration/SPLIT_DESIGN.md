@@ -57,3 +57,17 @@ Split-conformal gives at least 95 % coverage on average, but a single calibratio
 1. Can `build_library` produce N noise seeds for one configuration (`--seeds N`)?
 2. Does the ensemble give a per-parameter std to use as the normalizing scale?
 3. Which configurations first (suggestion: Gaussian 5 %, N_obs 50, then Laplace 5 %, N_obs 50)?
+
+## Mondrian test 1 (A2): pass rule, fixed before the run
+
+Category = noise level. Pool for a target configuration = all 40 cases of every other Gaussian configuration
+of the same case at the same noise level (Laplace excluded). Scores are |relative error|. For each of 500 random
+draws, 10 own cases are the calibration set; the other 30 own cases are the test set and enter no calibration set.
+Compared at the 90 % level: own-only band (10 own cases) against Mondrian band (10 own + pool).
+Case 3 has no pool and is reported as not applicable.
+
+Pass if, pooled over all tested configuration x parameter sets:
+(a) Mondrian mean coverage >= 0.90, and
+(b) the mean ratio (Mondrian half-width / own-only half-width) <= 1.
+Otherwise it is reported as a negative result. The Clopper-Pearson interval (n_eff = sets x 30 test cases),
+per-noise-level results and per-set results are reported but do not change the verdict. The 95 % level is not tested.
