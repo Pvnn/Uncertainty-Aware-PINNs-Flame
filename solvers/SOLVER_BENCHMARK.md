@@ -757,6 +757,21 @@ Pooled over the two corners: 19/20 = 0.95 for each parameter (Clopper-Pearson [0
 
 **Reading.** (i) At twice the previous shift (E_a 10 %, Lambda +18.5 and -11.3 %) the absolute errors stay at the calibration level and the coverage is nominal for 20 cases per parameter, so the Case 3 result of Tier 28 holds at the larger shift. (ii) 20 cases per parameter and two coverage levels mean the Clopper-Pearson interval is wide ([0.75, 1.00]); this shows that coverage is not lost, not that it equals 0.90 or 0.95. (iii) The alpha = 0.10 and 0.05 numbers are nearly identical because with 10 cases per corner one miss decides the count; the two rows are not independent evidence. (iv) The signed error is +1.6 to +1.9 % for Lambda in both corners, in line with the positive Lambda bias already seen on Case 3 at noisy data (Tier 17), so it is not a shift effect. (v) The out-of-range flag (mean final training objective above the largest calibration value) was not evaluated on these records; the largest single-case error is 5.2 % (median 0.9-1.9 %), far from the failed Case 1 corner (errors 37-71 %), so a failed fit is not indicated. (vi) Cases share theta, sensors and anchor within a corner, as in Tier 28.
 
+## 5b-29. Tier 30: partial observability control, Case 1 G5-25 with u hidden (only T observed) (6 Dec 2026)
+
+**Run (CPU, `solvers/runs/partial_obs/run_partial_u.ps1`, 6 Dec 09:17 to 11:53, anchor 13 min, 160 members at about 70 s).** A T-only anchor was trained on the official G5-25 file stripped of u (30,000 Adam steps, seed 42; `data/draws_partial/anchor_case1_gaussian_n05_obs25_hideu.npz`), then 20 cases x 8 warm boot members (`--hide u`; the output constraints of the absent field are removed by the hook, as in Tier 23). Records `data/records/partial_obs/C1-G5-25-hideu.csv`.
+
+| quantity (relative to truth) | all fields (40 cases) | T hidden, u only (20 cases) | u hidden, T only (20 cases) |
+|---|---|---|---|
+| s_L mean abs. error | 1.19 % | 1.60 % | 229 % (signed +229 %) |
+| lambda mean abs. error | 11.7 % | 13.9 % | 118 % (signed +118 %) |
+| E_a mean abs. error | 1.89 % | 2.46 % | 26.7 % (signed -26.7 %) |
+| 90 % conformal half-width, s_L | 2.5 % | 2.7 % | 290 % |
+| 90 % conformal half-width, lambda | 23.6 % | 41.5 % | 190 % |
+| 90 % conformal half-width, E_a | 4.2 % | 8.7 % | 34.9 % |
+
+**Reading.** (i) With T alone the warm-started fits do not recover the parameters: every case ends at the same wrong values (signed error equal to the absolute error), so this is a bias shared by all cases, not noise. The anchor itself is already there: s_L 1.277 (true 0.3435), lambda 0.0599 (0.026), E_a 85,702 (121,417), with the training objective down to 5e-3 and the T profile fitted. (ii) The calibrated half-widths (190-290 % for s_L and lambda) make the interval uninformative, which is the intended behaviour of calibration: it widens rather than claiming precision. (iii) What this does not show: the Jacobian-based least squares of Gopika says T alone constrains the parameters, so either the problem is nearly degenerate for a PINN (many parameter sets fit T and the PDE) or the single-seed anchor sits in a local minimum. One anchor seed and 30,000 steps cannot separate the two; a second anchor seed or a least-squares start from the anchor would. (iv) Practical consequence for the paper: u must be measured; temperature alone is not enough for this pipeline. (v) The comparison of half-widths uses the 10 % conformal quantile of the 20 own cases (19th of 20 for the T-only runs), against the 40-case grid for all fields.
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
