@@ -742,6 +742,21 @@ Paired differences (mean, replicates where the first rule is better): variance m
 
 Reading. (i) With ten replicates the ensemble-variance rule is the best of the six on both ensemble spreads, and the lowest on the errors; it ranks first in the per-replicate comparison of lambda sd in 6 of 10 replicates (uniform 2, gradient 1, random 1). (ii) The Laplace-variance rule does **not** match it: lambda sd at 25 sensors is 13.3 against 8.5 % (the five-replicate agreement of 9.0 against 8.5 % was a small-sample result), and its spread and error averaged over the steps are no better than random placement (lambda sd 20.1 against 21.7 %, error 13.5 against 15.9 %) and worse than uniform. (iii) The classical D-optimal design is worse than uniform in 7 of 10 replicates for the lambda error and is at the level of random placement (lambda error 13.8 against 15.9 %, sd 17.6 against 16.5 % at 25 sensors): it packs sensors at the flame front. (iv) Uniform sensors remain the strongest simple rule on the error: 11.7 % against 10.9 % for variance (p of the paired difference not significant); the claim that ensemble variance beats a space-filling layout is not supported by the error, only by the spread.
 
+## 5b-28. Tier 29: Case 3 calibrated at theta0 and tested at twice the E_a shift (6 Dec 2026)
+
+**Run (GPU, `solvers/runs/gpu_queue7`, 5 Dec 21:59 to 6 Dec 07:43, 308 s per member).** Cantera counterflow flames at E_a x 0.90 and x 1.10 (`solvers/case3_perturbed.py`; Lambda follows from E_a: pCurv -16168 and -12099 against -13646 at the true E_a, so Lambda moves by +18.5 % and -11.3 %), Gaussian 5 %, 25 sensors, 10 cases per corner, K = 8 warm members from the unchanged G5-25 anchor, calibration on the 40 grid cases of C3-G5-25 at theta0 (`solvers/perturbed_coverage.py case3_perturbed_large`, records `data/records/case3_perturbed_large/`, summary `case3_perturbed_large_coverage.csv`). 160 members, no failures.
+
+| corner | parameter | coverage at alpha 0.10 (absolute) | signed error | mean abs. error (calibration) |
+|---|---|---|---|---|
+| x 0.90 | Lambda | 9/10 | +1.85 % | 1.95 % (1.86 %) |
+| x 0.90 | E_a | 10/10 | +0.43 % | 1.94 % (2.30 %) |
+| x 1.10 | Lambda | 10/10 | +1.60 % | 1.65 % (1.86 %) |
+| x 1.10 | E_a | 9/10 | -0.86 % | 1.48 % (2.30 %) |
+
+Pooled over the two corners: 19/20 = 0.95 for each parameter (Clopper-Pearson [0.75, 1.00]) at both alpha = 0.10 and 0.05, absolute intervals; the relative interval for Lambda at alpha 0.10 gives 18/20 (0.90).
+
+**Reading.** (i) At twice the previous shift (E_a 10 %, Lambda +18.5 and -11.3 %) the absolute errors stay at the calibration level and the coverage is nominal for 20 cases per parameter, so the Case 3 result of Tier 28 holds at the larger shift. (ii) 20 cases per parameter and two coverage levels mean the Clopper-Pearson interval is wide ([0.75, 1.00]); this shows that coverage is not lost, not that it equals 0.90 or 0.95. (iii) The alpha = 0.10 and 0.05 numbers are nearly identical because with 10 cases per corner one miss decides the count; the two rows are not independent evidence. (iv) The signed error is +1.6 to +1.9 % for Lambda in both corners, in line with the positive Lambda bias already seen on Case 3 at noisy data (Tier 17), so it is not a shift effect. (v) The out-of-range flag (mean final training objective above the largest calibration value) was not evaluated on these records; the largest single-case error is 5.2 % (median 0.9-1.9 %), far from the failed Case 1 corner (errors 37-71 %), so a failed fit is not indicated. (vi) Cases share theta, sensors and anchor within a corner, as in Tier 28.
+
 ## 5c. Interface requests and open items for teammates
 
 * **Data library (Module 1, Gopika):** `fast_pinn` takes observations through `FastPinnConfig.observation_hook(case, args)`,
