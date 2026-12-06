@@ -71,3 +71,17 @@ Pass if, pooled over all tested configuration x parameter sets:
 (b) the mean ratio (Mondrian half-width / own-only half-width) <= 1.
 Otherwise it is reported as a negative result. The Clopper-Pearson interval (n_eff = sets x 30 test cases),
 per-noise-level results and per-set results are reported but do not change the verdict. The 95 % level is not tested.
+
+## Noise-level shift test (A3, C-H): pass rule, fixed before the run
+
+Source = all 40 cases of one Gaussian configuration, target = all 40 cases of another of the same case (ordered pairs, relative errors,
+levels 0.90 and 0.95). Kinds: noise (same N_obs, different sigma; 26 ordered pairs in Case 1), nobs (same sigma), both.
+Direction "harder" = target scale larger than source scale, with scale s = sigma / sqrt(N_obs).
+Unscaled band: conformal quantile of |relative error|. Scaled band: quantile of |relative error| / s, multiplied by s of the target.
+The exponents (1, -1/2) are fixed in advance and not fitted here.
+
+Pass (primary set: Case 1 noise shifts), at each of the levels 0.90 and 0.95:
+(a) pooled scaled coverage within +/-0.03 of nominal for harder shifts and for easier shifts separately, and
+(b) mean ratio (scaled band / the target's own 40-case band) <= 1.25.
+Otherwise a negative result. Unscaled coverage is reported alongside. The nobs and both kinds and Case 3 are exploratory and do not
+change the verdict. Clopper-Pearson intervals are indicative (decisions share calibration and test cases).
