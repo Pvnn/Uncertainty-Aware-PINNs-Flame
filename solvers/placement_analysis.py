@@ -17,7 +17,7 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TRUE = {"sL": None, "lam": 0.026, "Ea": 121417.2}
-STRATS = ("uniform", "random", "gradient", "variance")
+STRATS = ("uniform", "random", "gradient", "variance", "doptimal", "laplace")  # the last two exist for replicates 0-4 only
 METRICS = [("lam_sd", "lambda sd %"), ("Ea_sd", "E_a sd %"), ("sL_sd", "s_L sd %"), ("lam_err", "lambda |err| %"), ("Ea_err", "E_a |err| %"),
            ("T_l2re_pct", "T L2RE %")]
 
@@ -35,7 +35,8 @@ def main():
     sL_true = None
     for r in rows:
         r["step"] = int(r["step"])
-    reps = sorted({r["replicate"] for r in rows}, key=int)
+    present = {s_: {r["replicate"] for r in rows if r["strategy"] == s_ and r["step"] == 15} for s_ in STRATS}
+    reps = sorted(set.intersection(*present.values()), key=int)  # replicates with every rule finished
     # the true sL is in the member records: use the relative sd as sd / |mean| of the truth-sized quantity via the error columns
     def val(r, key):
         if key.endswith("_sd"):
@@ -53,11 +54,14 @@ def main():
                 v = [val(r, key) for r in rows if r["strategy"] == s and r["replicate"] == rep and r["step"] >= 1]
                 curves[(key, s, rep)] = np.mean(v)
     print(f"{cfg}: {len(reps)} replicates, steps 1..15 (11-25 sensors); mean over steps, then over replicates")
-    print(f"{'metric':16s}" + "".join(f"{s:>11s}" for s in STRATS) + "   variance - random (paired): mean diff, replicates better, p")
+    print(f"{'metric':16s}" + "".join(f"{s:>11s}" for s in STRATS) + "   paired differences (mean, replicates where the first rule is better)")
     for key, name in METRICS:
         m = {s: np.mean([curves[(key, s, rep)] for rep in reps]) for s in STRATS}
         d = np.array([curves[(key, "variance", rep)] - curves[(key, "random", rep)] for rep in reps])
-        print(f"{name:16s}" + "".join(f"{m[s]:11.2f}" for s in STRATS) + f"   {d.mean():+.2f}, {int((d < 0).sum())}/{len(reps)}, p={perm_p(d):.3f}")
+        du = np.array([curves[(key, "doptimal", rep)] - curves[(key, "uniform", rep)] for rep in reps])
+        dv = np.array([curves[(key, "doptimal", rep)] - curves[(key, "variance", rep)] for rep in reps])
+        print(f"{name:16s}" + "".join(f"{m[s]:11.2f}" for s in STRATS) + f"   var-rand {d.mean():+.2f} ({int((d < 0).sum())}/{len(reps)}, p={perm_p(d):.3f}); "
+              f"dopt-unif {du.mean():+.2f} ({int((du < 0).sum())}/{len(reps)}); dopt-var {dv.mean():+.2f} ({int((dv < 0).sum())}/{len(reps)})")
     print("\nbest strategy per replicate (lowest mean ensemble sd of lambda / of E_a):")
     for rep in reps:
         bl = min(STRATS, key=lambda s: curves[("lam_sd", s, rep)]); be = min(STRATS, key=lambda s: curves[("Ea_sd", s, rep)])
