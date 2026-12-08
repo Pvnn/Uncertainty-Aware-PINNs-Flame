@@ -102,3 +102,21 @@ Expected asymmetry (stated after the run, so descriptive): the fitted error expo
 calibrated at the easier level and tested at the harder level should over-cover slightly, and the reverse should under-cover slightly.
 Only the sigma exponent matters here (same N_obs on both sides); the N_obs exponent is first tested in Mondrian test 2, whose rule
 must be fixed in advance with rounded exponents (1, -1/2).
+
+
+## Mondrian test 2 (A2): pass rule, fixed before the run
+
+Data: the 12 Gaussian Case 1 configurations C1-G{1,2,5,10}-{15,25,50} (folders case1_grid and case1_grid_15sensor); Case 3 and Laplace excluded.
+Score: |relative error| / s with s = sigma / sqrt(N_obs) for all three parameters (exponents 1 and -1/2, fixed in advance, not refitted).
+Pool for a target = all 40 cases of the other 11 configurations (all noise levels and sensor counts).
+For each of 500 random draws (seed 0): 10 own cases + pool give the scaled 90 % band (quantile of the scaled scores times s of the target);
+the other 30 own cases are the test set and enter no calibration set. Comparator: own-only band from the 10 own cases (unscaled), as in Mondrian test 1.
+
+Pass, pooled over 36 configuration x parameter sets:
+(a) the Clopper-Pearson 95 % interval for the Mondrian-2 coverage contains 0.90 (n_eff = 30 x 12 target configurations = 360, hits = round(coverage x n_eff);
+    indicative, because parameters and draws share cases) and the point coverage is at least 0.85;
+(b) the mean ratio (Mondrian-2 half-width / own-only half-width) is at most 1.0.
+Otherwise it is reported as a negative result. Level 0.90 only (10 own cases give no finite 95 % band).
+
+Expected before the run: for E_a the fitted sensor exponent is steeper than -0.5 (spread -0.66, rmse -0.56), so the E_a scaled band should be somewhat too
+narrow at 15 sensors (coverage below nominal) and too wide at 50 (above). Secondary, outside the verdict: E_a with exponent -2/3, reported separately.
