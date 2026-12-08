@@ -79,10 +79,10 @@ def control_rows(grid, control):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("grid")
+    ap.add_argument("grid", nargs="+")
     ap.add_argument("--control", default=None)
     a = ap.parse_args(argv)
-    grid = load_folder(a.grid)
+    grid = [c for f in a.grid for c in load_folder(f)]
     rows = grid_rows(grid)
     print(f"{'config':<11}{'par':<7}{'sigma':>7}{'N':>4}{'spread %':>10}{'rmse %':>9}{'width95 %':>11}")
     for r in rows:

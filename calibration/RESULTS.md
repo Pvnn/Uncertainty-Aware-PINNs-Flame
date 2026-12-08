@@ -168,3 +168,14 @@ coverage contains the nominal level (n_eff = 40 x 7 target configurations = 280 
 Result: PASS in all four cells (0.90 harder 0.917 [0.879, 0.947], easier 0.884 [0.843, 0.921]; 0.95 harder 0.966 [0.935, 0.983], easier 0.943 [0.909, 0.967]),
 width ratios 1.020 and 1.032 as before. Both verdicts are reported: v1 (+/-0.03, fixed before the run) PASS, v2 PASS.
 The asymmetry (harder above nominal, easier below) has the direction expected from fitted sigma exponents slightly below 1 (stated after the run, so descriptive).
+
+
+### Scaling on the 12-configuration Case 1 grid (additional run)
+`python -m calibration.scaling data/records/case1_grid data/records/case1_grid_15sensor --control data/records/sigma0_control`
+(output in `scaling_output_ext.txt`). Same fit with the two 15-sensor configurations C1-G2-15 and C1-G5-15 added (12 configurations, df = 9); the
+10-configuration result above is unchanged and stays the original run.
+
+Noise exponent: 0.93 to 1.05 for all nine parameter-response combinations, every interval contains 1. Sensor exponent: spread -0.50 to -0.66, rmse -0.41 to -0.56, width95 -0.34 to -0.64.
+The sensor-exponent interval contains -0.5 in eight of nine combinations; the exception is the E_a spread (-0.661, [-0.778, -0.543]). For the error scale
+(rmse, width95), the quantities the conformal band follows, -0.5 lies inside all intervals, although the E_a point estimates are steeper (-0.56, -0.64).
+The clean-sensor control is unchanged.
