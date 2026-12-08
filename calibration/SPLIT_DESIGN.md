@@ -85,3 +85,20 @@ Pass (primary set: Case 1 noise shifts), at each of the levels 0.90 and 0.95:
 (b) mean ratio (scaled band / the target's own 40-case band) <= 1.25.
 Otherwise a negative result. Unscaled coverage is reported alongside. The nobs and both kinds and Case 3 are exploratory and do not
 change the verdict. Clopper-Pearson intervals are indicative (decisions share calibration and test cases).
+
+
+### Noise-level shift test: rule v2 (adopted after the run, on review by Pavan)
+
+Order of events: rule v1 (+/-0.03) committed 97d50d5, test run, output committed 8a48756 (verdict PASS under v1). Review then showed that
++/-0.03 is too tight for the number of test cases: with about 120 independent cases a perfectly calibrated band falls outside +/-0.03 of
+0.90 about 27 % of the time (13 % at 0.95), and four checks are made. v2 is therefore applied to the existing results and is post-run;
+it is not a pre-registered rule for this test, and both verdicts are reported.
+
+v2: at each level (0.90, 0.95) and each direction (harder, easier), (a) the Clopper-Pearson 95 % interval for the scaled coverage contains the
+nominal level, with n_eff = 40 x the number of distinct target configurations in that direction and hits = round(coverage x n_eff), and (b) the
+point coverage is not below nominal - 0.05. Width: mean scaled/own width ratio <= 1.25 (unchanged). Over-coverage is limited by (a) and the width rule.
+
+Expected asymmetry (stated after the run, so descriptive): the fitted error exponents for sigma (0.92 to 0.99) are slightly below 1, so a band
+calibrated at the easier level and tested at the harder level should over-cover slightly, and the reverse should under-cover slightly.
+Only the sigma exponent matters here (same N_obs on both sides); the N_obs exponent is first tested in Mondrian test 2, whose rule
+must be fixed in advance with rounded exponents (1, -1/2).
