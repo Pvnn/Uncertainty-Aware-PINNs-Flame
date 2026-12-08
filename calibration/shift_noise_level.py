@@ -19,7 +19,7 @@ from calibration.shift_noise_type import cp_interval
 LEVELS = (0.90, 0.95)
 TOL = 0.03
 MAX_WIDTH_RATIO = 1.25
-
+MAX_UNDER = 0.05
 
 def scale(cfg):
     return cfg.noise_level / np.sqrt(cfg.n_obs)
@@ -93,7 +93,45 @@ def verdict(cells, tol=TOL, max_w=MAX_WIDTH_RATIO):
         ok = ok and wide
     return {"passed": ok, "rows": rows}
 
+def verdict_v2(cells, max_under=MAX_UNDER, max_w=MAX_WIDTH_RATIO):
+    """Rule v2 (post-run): CP interval for scaled coverage contains nominal, point coverage >= nominal - max_under."""
+    sel = [c for c in cells if c["case"] == "case1" and c["kind"] == "noise"]
+    rows, ok = [], True
+    for lv in LEVELS:
+        at = [c for c in sel if c["level"] == lv]
+        if not at:
+            return {"passed": None, "rows": rows}
+        for d in ("harder", "easier"):
+            s = [c for c in at if c["direction"] == d]
+            if not s:
+                return {"passed": None, "rows": rows}
+            n_eff = len({c["tgt"] for c in s}) * s[0]["n"]
+            cov = sum(c["hits_s"] for c in s) / sum(c["n"] for c in s)
+            lo, hi = cp_interval(int(round(cov * n_eff)), n_eff)
+            good = lo <= lv <= hi and cov >= lv - max_under - 1e-9
+            rows.append((lv, d, cov, n_eff, lo, hi, good))
+            ok = ok and good
+        w = float(np.mean([c["w_s"] for c in at]))
+        rows.append((lv, "width", w, None, None, None, w <= max_w))
+        ok = ok and w <= max_w
+    return {"passed": ok, "rows": rows}
 
+
+def print_v2(cells):
+    v = verdict_v2(cells)
+    print("\nRULE v2 (adopted after the run, on review; see SPLIT_DESIGN.md): Clopper-Pearson 95 % interval for scaled coverage "
+          f"contains nominal, point coverage >= nominal - {MAX_UNDER}, width ratio <= {MAX_WIDTH_RATIO}; "
+          "n_eff = 40 x distinct target configurations")
+    for lv, what, a, n_eff, lo, hi, good in v["rows"]:
+        if what == "width":
+            print(f"  level {lv:.2f} mean scaled/own width ratio {a:.3f}: {'ok' if good else 'FAIL'}")
+        else:
+            print(f"  level {lv:.2f} {what}: scaled coverage {a:.3f}, n_eff {n_eff}, CP [{lo:.3f}, {hi:.3f}]: "
+                  f"{'ok' if good else 'FAIL'}")
+    if v["passed"] is None:
+        print("VERDICT v2: not applicable")
+    else:
+        print("VERDICT v2 (post-run):", "PASS" if v["passed"] else "FAIL (report as a negative result)")
 def main(folders):
     configs = [c for f in folders for c in load_folder(f)]
     cells = collect(configs)
@@ -134,7 +172,7 @@ def main(folders):
         print("VERDICT: not applicable (no Case 1 noise shifts)")
     else:
         print("VERDICT:", "PASS" if v["passed"] else "FAIL (report as a negative result)")
-
+    print_v2(cells)
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:

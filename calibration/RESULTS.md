@@ -161,3 +161,10 @@ noise level it covers 37 % at the 90 % level, calibrated on a higher one it cove
 Weakest cells: targets at 1 % noise reached from higher noise (G10-50 to G1-50 0.808, G2-50 to G1-50 0.792 at 90 %); not explained.
 Shifts in N_obs at fixed sigma give 0.895 to 0.954 scaled coverage. Case 3 (6 cells, sigma and N_obs both change): 0.887 to 0.958, exploratory.
 Limitation: the target noise level must be known or estimated. Clopper-Pearson intervals are indicative because decisions share calibration and test cases.
+
+
+Rule v2 (adopted after the run, on review; see SPLIT_DESIGN.md, so post-run and not pre-registered): the Clopper-Pearson 95 % interval for the scaled
+coverage contains the nominal level (n_eff = 40 x 7 target configurations = 280 per direction) and the point coverage is at least nominal - 0.05.
+Result: PASS in all four cells (0.90 harder 0.917 [0.879, 0.947], easier 0.884 [0.843, 0.921]; 0.95 harder 0.966 [0.935, 0.983], easier 0.943 [0.909, 0.967]),
+width ratios 1.020 and 1.032 as before. Both verdicts are reported: v1 (+/-0.03, fixed before the run) PASS, v2 PASS.
+The asymmetry (harder above nominal, easier below) has the direction expected from fitted sigma exponents slightly below 1 (stated after the run, so descriptive).
