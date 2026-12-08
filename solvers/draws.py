@@ -51,14 +51,21 @@ def make_case_file(case, noise_type, level, n_obs, data_seed, out_dir, hide=(), 
         _REF_CACHE[case] = (ref, true, cfg["ref"])
     ref, true, ref_rel = _REF_CACHE[case]
     if perturb is not None:
-        if case != "case1":
-            raise ValueError("perturbed parameters are implemented for Case 1 only")
         key = (case, tuple(perturb))
         if key not in _REF_CACHE:
-            from reference import case1_solver as S
-            lam, ea = true["lam"] * perturb[0], true["Ea"] * perturb[1]
-            x, T, u, sL = S.solve(lam, ea)
-            _REF_CACHE[key] = ({"x": x, "T": T, "u": u}, {"lam": lam, "Ea": ea, "sL": sL}, "reference/case1_solver.py lam*%.3f Ea*%.3f" % tuple(perturb))
+            if case == "case1":
+                from reference import case1_solver as S
+                lam, ea = true["lam"] * perturb[0], true["Ea"] * perturb[1]
+                x, T, u, sL = S.solve(lam, ea)
+                _REF_CACHE[key] = ({"x": x, "T": T, "u": u}, {"lam": lam, "Ea": ea, "sL": sL}, "reference/case1_solver.py lam*%.3f Ea*%.3f" % tuple(perturb))
+            elif case == "case3":
+                if perturb[0] != 1.0:
+                    raise ValueError("Case 3 perturbation is on the activation energy only: perturb=(1.0, f_Ea)")
+                from solvers.case3_perturbed import solve_case3
+                pref, ptrue = solve_case3(perturb[1])
+                _REF_CACHE[key] = (pref, ptrue, "solvers/case3_perturbed.py Ea*%.3f" % perturb[1])
+            else:
+                raise ValueError("perturbed parameters are implemented for Case 1 and Case 3")
         ref, true, ref_rel = _REF_CACHE[key]
     arrays, settings = BL.make_dataset(ref, noise_type, level, n_obs, cfg["observed"], BL.DEFAULT_HIDDEN + tuple(hide),
                                        seed=noise_seed_for(case, noise_type, level, n_obs, data_seed),
