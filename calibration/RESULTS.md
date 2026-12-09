@@ -179,3 +179,19 @@ Noise exponent: 0.93 to 1.05 for all nine parameter-response combinations, every
 The sensor-exponent interval contains -0.5 in eight of nine combinations; the exception is the E_a spread (-0.661, [-0.778, -0.543]). For the error scale
 (rmse, width95), the quantities the conformal band follows, -0.5 lies inside all intervals, although the E_a point estimates are steeper (-0.56, -0.64).
 The clean-sensor control is unchanged.
+
+
+### Mondrian test 1 on the 12-configuration Case 1 grid (additional run)
+`python -m calibration.mondrian_test1 data/records/case1_grid data/records/case1_grid_15sensor data/records/case3_grid`
+(output in `mondrian_test1_output_ext.txt`). Same pass rule as the original run (SPLIT_DESIGN.md); 36 sets. The original 30-set run above stays the headline result.
+Pooled: own-only 0.909, Mondrian 0.893 (CP 0.873-0.910 with n_eff = sets x 30 = 1080 as in the rule; indicative), mean width ratio 1.038. Verdict: FAIL (coverage below 0.90 and no narrower).
+By noise level (coverage, width ratio): 0.01 0.901, 0.978; 0.02 0.889, 1.115; 0.05 0.885, 1.082; 0.10 0.895, 0.976.
+C1-G5-15 is under-covered by the pooled band (0.871, 0.730, 0.723 for sL, lam, Ea; bands 15 to 36 % too narrow), consistent with the explanation that pooling mixes
+sensor counts (observation made after the run).
+
+### Noise-level shift on the 12-configuration Case 1 grid (additional run)
+`python -m calibration.shift_noise_level data/records/case1_grid data/records/case1_grid_15sensor data/records/case3_grid`
+(output in `shift_noise_level_output_ext.txt`). Same code and rules as the first run (v1 fixed before the first run, v2 post-run); the 15-sensor pairs are added, the Case 3 rows are unchanged.
+Scaled coverage: 0.90 harder 0.919, easier 0.878; 0.95 harder 0.961, easier 0.944; mean scaled/own width ratio 1.026 and 1.029. Unscaled: 0.411 and 0.999 at 0.90, 0.493 and 0.999 at 0.95.
+v1: PASS. v2: PASS with n_eff = 40 x 9 target configurations = 360 per direction (CP intervals [0.886, 0.945], [0.839, 0.910] at 0.90; [0.936, 0.979], [0.916, 0.966] at 0.95).
+The easier direction is again slightly below nominal, the direction expected from the fitted sigma exponents.
