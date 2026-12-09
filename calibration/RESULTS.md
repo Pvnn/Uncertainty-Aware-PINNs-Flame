@@ -218,3 +218,26 @@ Expected before the run: for E_a the fitted sensor exponent is steeper than -0.5
 gives coverage 0.900 and width ratio 0.934 overall (15: 0.925, 25: 0.882, 50: 0.895), flatter across sensor counts, not better overall.
 Limitations: sigma and N_obs of the target must be known; the exponents come from the scaling fit on the same records (rounded theoretical values, rule fixed before the run);
 n_eff is indicative because parameters and draws share cases. The Case 3 configurations have no partner with matching noise and sensors and are not part of this test.
+
+
+#### Mondrian test 2: post-run checks (after the verdict; the rule and verdict above are unchanged)
+`python -m calibration.mondrian_test2 data/records/case1_grid data/records/case1_grid_15sensor --post-run`
+(output in `mondrian_test2_postrun_output.txt`). Added on review (Pavan, 9 Dec); the checks are listed in SPLIT_DESIGN.md before this run and are reported as post-run.
+
+1. Leakage. The 40 cases are the same true parameter sets in every configuration, so the pool "all 40 cases of the other 11 configurations" contains the test cases at other noise levels.
+   Restricting the pool to the same 10 case indices as the calibration cases (110 pool scores + 10 own) gives the same result: coverage 0.900 (CP 0.864-0.929),
+   no visible leakage effect (per-sensor cells change by at most 0.015).
+2. Width. The rule used the mean of the per-draw ratios (0.938; 0.937 with the restricted pool). The mean Mondrian-2 width over the mean own-only width per cell, averaged over the 36 cells, is 0.877 (0.879).
+   The own-only band from 10 cases is the largest of 10 scores and varies a lot, which pushes the per-draw ratio up.
+3. Coverage by sensor count (restricted pool; full pool in brackets):
+
+| parameter | 15 sensors | 25 sensors | 50 sensors |
+|---|---|---|---|
+| E_a | 0.898 (0.903) | 0.875 (0.876) | 0.927 (0.927) |
+| lam | 0.915 (0.920) | 0.886 (0.880) | 0.902 (0.900) |
+| sL | 0.902 (0.899) | 0.916 (0.931) | 0.877 (0.867) |
+
+Prediction written before the check: for E_a, coverage below nominal at 15 sensors and above at 50. Not borne out at 15 (nominal) and borne out at 50 (0.927). Each cell has 4 sets x 30 test cases,
+one standard error is about 0.03, all cells are within about one standard error of 0.90; no pattern is claimed.
+Caveat: all configurations share the same 40 true parameter sets and data seeds; the absolute errors of two configurations at the same N_obs and different sigma correlate at about 0.2 (Pavan), at different N_obs at 0.02 to 0.07.
+The n_eff of 360 is therefore slightly optimistic, and the Clopper-Pearson intervals are indicative; the verdict does not depend on it, because a wider interval would also contain 0.90.
