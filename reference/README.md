@@ -1,39 +1,88 @@
-# reference: classical reference for Case 1 (G5)
+# reference: classical reference for Case 1 and Case 3 (G5)
 
 | File | What it does |
 |---|---|
-| `case1_solver.py` | The Case 1 reference solver (`ref_free_simple.py`) as a function `(lambda, Ea) -> (sL, T(x), u(x))`. Line-for-line port; reproduces the stored reference bit for bit. Uses numba if installed (0.014 s/solve), else plain Python (0.6 s/solve). |
+| `case1_solver.py` | The Case 1 reference solver (`ref_free_simple.py`) as a function `(lambda, Ea) -> (sL, T(x), u(x))`. Line-for-line port; reproduces the stored reference bit for bit. Uses numba if installed (0.015-0.026 s/solve), else plain Python (0.6-2 s/solve). |
 | `case1_lsq.py` | Weighted least squares in log-parameters + Gauss-Newton (Jacobian) covariance; 90 % intervals; sL by the delta method. |
-| `time_solvers.py` | Times one forward solve of the Case 1 solver and the Case 3 Cantera counterflow solver. |
-| `lsq_case1.csv` | Fits for `case1_gaussian_n05_obs25_s0001..s0003` and `case1_gaussian_n02_obs50_s0001` (one row per parameter). |
-| `lsq_case1_all.csv`, `lsq_case1_summary.csv` | All 480 noisy Case 1 draws (12 configurations x 40 cases) and coverage per configuration. |
+| `case1_mcmc.py` | MCMC posterior (emcee) with the same solver and likelihood; 90 % credible intervals and convergence diagnostics. |
+| `case3_ea_posterior.py` | Case 3: one-dimensional grid posterior over Ea with Cantera; Lambda derived as the solver's eigenvalue. |
+| `check_perturbed.py` | Sign-off checks of the Case 1 solver at the shifted parameters of `data/draws_perturbed/`. |
+| `lsq_summary.py` | Merges new least-squares fits into `lsq_case1_all.csv` and rebuilds the coverage table. |
+| `time_solvers.py` | Times one forward solve of the Case 1 solver and of the Case 3 Cantera counterflow solver. |
+| `lsq_case1.csv` | Least-squares fits for `case1_gaussian_n05_obs25_s0001..s0003` and `case1_gaussian_n02_obs50_s0001`. |
+| `lsq_case1_all.csv`, `lsq_case1_summary.csv` | All 520 noisy Case 1 draws (12 configurations; 60 cases for G5-25 and G5-50, 40 otherwise) and coverage per configuration. **Result in the paper; keep up to date with `lsq_summary.py`.** |
+| `mcmc_case1.csv`, `mcmc_chains/` | MCMC results and thinned chains for the same four datasets as `lsq_case1.csv`. |
+| `case3_ea_posterior.csv`, `case3_ea_posterior_grid_*.csv` | Case 3 posterior on `case3_gaussian_n05_obs25_s0001` and its grid (Ea, log-likelihood, density, Lambda). |
+| `case3_ea_posterior_all.csv` | The same on all 40 Case 3 G5-25 datasets (coverage). |
+| `perturbed_checks.csv` | Output of `check_perturbed.py`. |
 
+## Setup and commands (repo root)
 ```powershell
-pip install numba                       # optional, 40x faster
+pip install numba emcee          # numba: 40x faster Case 1 solves; emcee: MCMC
 python -m reference.time_solvers
-python -m reference.case1_lsq data/draws/case1_gaussian_n05_obs25_s0001.npz data/draws/case1_gaussian_n05_obs25_s0002.npz data/draws/case1_gaussian_n05_obs25_s0003.npz --out reference/lsq_case1.csv --check-step
+python -m reference.case1_lsq data/draws/case1_gaussian_n05_obs25_s0001.npz --out reference/lsq_case1.csv --check-step
+python -m reference.case1_mcmc data/draws/case1_gaussian_n05_obs25_s0001.npz --out reference/mcmc_case1.csv
+python -m reference.case3_ea_posterior data/draws/case3_gaussian_n05_obs25_s0001.npz --out reference/case3_ea_posterior.csv
+python -m reference.check_perturbed
+python -m reference.case1_lsq <new draws> --out new_fits.csv ; python -m reference.lsq_summary --add new_fits.csv
 ```
-Data files come from `for_Gopika.zip` (`data/draws/`), loaded with `data_generation.build_library.load_dataset`.
+Case 3 needs `1S_CH4_MP1.yaml` in Cantera's data folder (main README). Data files come from Pavan's zips (`data/draws/`, `data/draws_perturbed/`).
 
-## Model and method
+## Case 1 model and likelihood (least squares and MCMC)
 - Parameters `theta = (lambda, Ea)`. The flame speed is not a free parameter of the physics: it is the eigenvalue the
-  shooting solver finds for given (lambda, Ea), so its interval is propagated with the delta method.
-  (The PINN infers sL, lambda and Ea as three free unknowns.)
+  shooting solver finds for given (lambda, Ea), so its interval comes from the delta method (least squares) or from the
+  sL of each MCMC sample. (The PINN infers sL, lambda and Ea as three free unknowns.)
 - Residuals `(y - f(theta)) / sigma` over the observed fields (T and u), with `sigma` the per-sensor noise std stored in
-  each file, i.e. the noise model is known. Covariance `(J^T J)^-1` in log-parameters, mapped to natural units.
-- Start from the PINN's initial guess (lambda 0.03, Ea 1.5e5). `scipy.optimize.least_squares` (trf), about 60 solves per fit.
-- Finite-difference step 1e-2 in log-theta. The solver's profile has up to ~10 K of round-off jitter in the last 0.3 mm
-  (the shooting diverges downstream; the stored reference has the same jitter); with smaller steps it dominates the
-  derivative. `--check-step` recomputes with step 5e-3: standard deviations change by 0.6-2 %.
+  each file, i.e. the noise model is known.
+- Least squares: start from the PINN's initial guess (lambda 0.03, Ea 1.5e5), `scipy.optimize.least_squares`, about
+  60 solves per fit. Covariance `(J^T J)^-1` in log-parameters, mapped to natural units.
+- Finite-difference step 1e-2 in log-theta. The solver's profile has 10-25 K of round-off jitter beyond about 0.8-1.2 mm
+  (the shooting diverges downstream; the stored reference has the same jitter); smaller steps let it dominate the
+  derivative. `--check-step` recomputes with 5e-3: standard deviations change by 0.6-2 %. On Windows the estimates move
+  by about 0.02 % against Linux for the same reason.
+- MCMC: emcee, 16 walkers x 3000 steps, 1000 discarded, walkers started near the least-squares optimum; prior uniform in
+  (log lambda, log Ea) on lambda in [0.005, 0.1], Ea in [6e4, 2.4e5] (does not bind). About 48 000 solves, 12.5 min per
+  dataset on a 2.3 GHz Xeon.
+
+## Case 3 model and likelihood (grid posterior)
+- Cantera `CounterflowPremixedFlame` with the settings of `ref_ctf_pre.py` (501 fixed points, no refinement), single
+  reaction's Ea replaced. Lambda (`sim.L`, N/m^4) is an eigenvalue fixed by the inlet mass fluxes, so Lambda = Lambda(Ea)
+  (monotone; about -1.4 % per +1 % Ea). The posterior over Ea therefore gives Lambda as a derived quantity; the PINN
+  instead infers Lambda and Ea as two independent unknowns, so the classical interval answers a narrower question.
+- Every solve restarts from the same converged solution at the true Ea with tolerances rtol 1e-7, atol 1e-13, so the
+  likelihood is a deterministic function of Ea (chained restarts leave a path dependence of about 4e-5 in Lambda). With
+  these tolerances the solution at the true Ea differs from the stored reference (default tolerances) by 1.0 in Lambda
+  (7e-5 relative) and at most 1.3 K in T, far below the noise.
+- Gaussian likelihood with the stored per-sensor sigma, all eight fields; flat prior in Ea; coarse scan of +/-5 %, then 81
+  points over +/-6 posterior sd. About 110 Cantera solves, 17 s per dataset.
 
 ## Results
-Forward solve (cloud Xeon 2.3 GHz): Case 1 0.55-0.69 s plain Python, 0.014 s numba. Case 3 Cantera 1.4-1.6 s from the
-initial guess, 0.16 s median restart with a changed Ea. Lambda is a Cantera output (eigenvalue `sim.L`, N/m^4): with
-fixed inlet mass fluxes it is determined by Ea (about -1.4 % per +1 % Ea).
+**Timing.** Case 1: 0.55-0.71 s per solve in plain Python, 0.014-0.016 s with numba (cloud Xeon, i5-11320H laptop);
+0.026 s on a Ryzen laptop. Case 3: 1.4-1.7 s from the initial guess, 0.16-0.18 s per restart with a changed Ea.
 
-Least squares over all 12 Case 1 configurations x 40 cases (`lsq_case1_summary.csv`): 90 % coverage 0.775-0.95, and
-in 35 of 36 (configuration, parameter) pairs the exact 95 % binomial interval contains 0.90; z-score sd 0.80-1.22.
-Example G5-25: coverage sL 0.875, lambda 0.825, Ea 0.900; mean half-width 2.0 %, 3.3 %, 0.48 %.
+**Least squares, all Case 1 configurations** (`lsq_case1_summary.csv`): 90 % coverage 0.775-0.95; in 35 of 36
+(configuration, parameter) pairs the exact 95 % binomial interval contains 0.90 (exception: G1-25 sL, 0.775); z-score
+sd 0.80-1.22. G5-25 (60 cases): coverage sL 0.883, lambda 0.833, Ea 0.917; mean half-width 2.0 %, 3.2 %, 0.48 %.
+
+**MCMC vs least squares** (`mcmc_case1.csv`): medians and 90 % intervals agree to within a few percent of the interval
+width on all four datasets (for example s0001 lambda: MCMC [0.02474, 0.02645], half-width 3.30 %; least squares 3.24 %),
+so the posterior is close to Gaussian and the least-squares intervals are a faithful classical reference. R-hat <= 1.023,
+effective sample size 930-1160, acceptance 0.70. Coverage on these four: Ea 4/4; sL and lambda 2/4 (s0002 and s0003 miss
+in both methods; over all 60 G5-25 cases least-squares coverage is 0.83-0.88).
+
+**Case 3 posterior** (`case3_ea_posterior.csv`, s0001): Ea median 8.3650e7 (-0.036 %), 90 % [8.3562e7, 8.3741e7],
+half-width 0.107 %; Lambda median -13652.2 (-0.045 %), 90 % [-13672.5, -13631.4], half-width 0.150 %; both cover;
+chi2/dof 1.05. Over all 40 Case 3 G5-25 datasets (`case3_ea_posterior_all.csv`): 90 % coverage Ea 0.975
+[0.87, 1.00], Lambda 0.950 [0.83, 0.99]; mean |error| 0.044 % and 0.061 %; mean half-width 0.110 % and 0.154 %;
+z-score sd 0.81, i.e. slightly conservative; chi2/dof 0.75-1.17; 8 min in total.
+
+**Solver at shifted parameters** (`perturbed_checks.csv`; lambda x {0.85, 1.15}, Ea x {0.95, 1.05}): the shooting
+converges at all four corners in 34-54 of the 500 allowed bisection steps by the original stopping rule; the temperature
+rise is complete (99 %) by 0.81-1.08 mm of the 1.5 mm domain; sL changes by -19 to +22 % and is smooth (a quadratic in
+log-parameters fits it to 5e-7 over +/-2 %, as at the truth; d ln sL / d ln lambda = 0.499, the sqrt(lambda) of laminar
+flame theory); the downstream round-off jitter is 11-23 K (11 K at the truth), under 10 % of the 5 % sensor noise; the
+clean values and sL in `data/draws_perturbed/` equal the solver output exactly; and least squares on the 10 noisy cases
+per corner recovers the corner values (mean bias sL -0.4 to -0.5 %, lambda -0.3 to -0.5 %, Ea +0.1 %; chi2/dof 1.00).
 
 Identifiability by observed field (least squares, G5-25, 40 cases), mean |error| / 90 % half-width:
 
@@ -42,8 +91,3 @@ Identifiability by observed field (least squares, G5-25, 40 cases), mean |error|
 | T and u | 1.0 / 2.0 % | 1.9 / 3.3 % | 0.25 / 0.48 % |
 | T only | 54 / 85 % | 52 / 83 % | 8.5 / 12.5 % |
 | u only | 1.1 / 2.1 % | 2.6 / 4.3 % | 0.27 / 0.57 % |
-
-u carries the flame-speed information (u = sL at the inlet); with T alone sL and lambda trade off.
-
-## Next (due Sat 5 Dec)
-MCMC with the same solver and likelihood on the same files; Case 3 1-D grid posterior over Ea (Lambda derived).
