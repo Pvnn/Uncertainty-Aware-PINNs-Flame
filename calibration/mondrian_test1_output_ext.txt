@@ -1,0 +1,47 @@
+level 0.9, n_own 10, 500 draws; coverage on the other 30 own cases
+target     par     pool  own cov  mond cov  q ratio
+C1-G1-15   sL         2    0.911     0.750    0.602
+C1-G1-15   lam        2    0.913     0.824    0.673
+C1-G1-15   Ea         2    0.908     0.807    0.700
+C1-G1-25   sL         2    0.909     0.924    1.013
+C1-G1-25   lam        2    0.916     0.928    0.850
+C1-G1-25   Ea         2    0.918     0.932    0.903
+C1-G1-50   sL         2    0.905     1.000    1.514
+C1-G1-50   lam        2    0.907     0.975    1.208
+C1-G1-50   Ea         2    0.908     0.975    1.338
+C1-G10-15  sL         2    0.906     0.769    0.684
+C1-G10-15  lam        2    0.904     0.851    0.796
+C1-G10-15  Ea         2    0.906     0.852    0.707
+C1-G10-25  sL         2    0.904     0.948    0.901
+C1-G10-25  lam        2    0.910     0.845    0.718
+C1-G10-25  Ea         2    0.910     0.837    0.824
+C1-G10-50  sL         2    0.911     0.956    1.317
+C1-G10-50  lam        2    0.907     1.000    1.317
+C1-G10-50  Ea         2    0.911     1.000    1.514
+C1-G2-25   sL         2    0.911     0.976    1.177
+C1-G2-25   lam        2    0.912     0.859    0.864
+C1-G2-25   Ea         2    0.908     0.864    0.838
+C1-G2-50   sL         2    0.913     1.000    1.433
+C1-G2-50   lam        2    0.919     1.000    1.851
+C1-G2-50   Ea         2    0.917     1.000    1.792
+C1-G5-25   sL         2    0.918     0.861    0.838
+C1-G5-25   lam        2    0.905     0.949    1.063
+C1-G5-25   Ea         2    0.905     0.881    0.871
+C1-G5-50   sL         2    0.910     0.951    1.085
+C1-G5-50   lam        2    0.909     1.000    1.832
+C1-G5-50   Ea         2    0.907     1.000    1.898
+C1-G2-15   sL         2    0.907     0.722    0.628
+C1-G2-15   lam        2    0.913     0.781    0.714
+C1-G2-15   Ea         2    0.907     0.800    0.738
+C1-G5-15   sL         2    0.901     0.871    0.845
+C1-G5-15   lam        2    0.907     0.730    0.641
+C1-G5-15   Ea         2    0.907     0.723    0.662
+
+case1 noise 0.01: 9 sets, own 0.911, Mondrian 0.901, width ratio 0.978
+case1 noise 0.02: 9 sets, own 0.912, Mondrian 0.889, width ratio 1.115
+case1 noise 0.05: 9 sets, own 0.908, Mondrian 0.885, width ratio 1.082
+case1 noise 0.10: 9 sets, own 0.908, Mondrian 0.895, width ratio 0.976
+
+POOLED over 36 sets: own 0.909, Mondrian 0.893 [CP 0.873, 0.910, n_eff 1080], mean width ratio 1.038
+VERDICT: FAIL (report as a negative result)
+not applicable (no pool): C3-G10-50, C3-G2-16, C3-G5-25

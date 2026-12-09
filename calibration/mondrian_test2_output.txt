@@ -1,0 +1,64 @@
+level 0.9, n_own 10, 500 draws; score |rel err| / (sigma N_obs^-0.5); pool = all other Case 1 Gaussian configurations; coverage on the other 30 own cases
+target     par       N  own cov  mond2 cov  width ratio
+C1-G1-15   sL       15    0.911      0.847        0.775
+C1-G1-15   lam      15    0.913      0.900        0.953
+C1-G1-15   Ea       15    0.908      0.900        0.927
+C1-G1-25   sL       25    0.909      0.898        0.886
+C1-G1-25   lam      25    0.916      0.928        0.857
+C1-G1-25   Ea       25    0.918      0.903        0.841
+C1-G1-50   sL       50    0.905      0.838        0.804
+C1-G1-50   lam      50    0.907      0.750        0.732
+C1-G1-50   Ea       50    0.908      0.851        0.799
+C1-G10-15  sL       15    0.906      0.900        0.924
+C1-G10-15  lam      15    0.904      1.000        1.318
+C1-G10-15  Ea       15    0.906      0.923        0.988
+C1-G10-25  sL       25    0.904      0.948        0.868
+C1-G10-25  lam      25    0.910      0.892        0.909
+C1-G10-25  Ea       25    0.910      0.899        0.893
+C1-G10-50  sL       50    0.911      0.925        0.886
+C1-G10-50  lam      50    0.907      0.925        1.076
+C1-G10-50  Ea       50    0.911      0.974        1.033
+C1-G2-25   sL       25    0.911      0.976        1.075
+C1-G2-25   lam      25    0.912      0.825        0.827
+C1-G2-25   Ea       25    0.908      0.827        0.818
+C1-G2-50   sL       50    0.913      0.901        0.891
+C1-G2-50   lam      50    0.919      0.976        1.219
+C1-G2-50   Ea       50    0.917      0.958        1.197
+C1-G5-25   sL       25    0.918      0.900        0.910
+C1-G5-25   lam      25    0.905      0.874        0.923
+C1-G5-25   Ea       25    0.905      0.874        0.740
+C1-G5-50   sL       50    0.910      0.804        0.798
+C1-G5-50   lam      50    0.909      0.950        1.094
+C1-G5-50   Ea       50    0.907      0.925        1.030
+C1-G2-15   sL       15    0.907      0.875        0.885
+C1-G2-15   lam      15    0.913      0.907        0.941
+C1-G2-15   Ea       15    0.907      0.914        0.981
+C1-G5-15   sL       15    0.901      0.975        1.210
+C1-G5-15   lam      15    0.907      0.872        0.897
+C1-G5-15   Ea       15    0.907      0.876        0.851
+
+By sensor count and parameter (expected for E_a: below nominal at 15, above at 50)
+   Npar     sets  own cov  mond2 cov  width ratio
+  15Ea         4    0.907      0.903        0.937
+  15lam        4    0.909      0.920        1.027
+  15sL         4    0.906      0.899        0.948
+  25Ea         4    0.910      0.876        0.823
+  25lam        4    0.911      0.880        0.879
+  25sL         4    0.910      0.931        0.935
+  50Ea         4    0.911      0.927        1.015
+  50lam        4    0.910      0.900        1.030
+  50sL         4    0.910      0.867        0.845
+
+POOLED over 36 sets: own 0.909, Mondrian-2 0.900 [CP 0.864, 0.929, n_eff 360], mean width ratio 0.938
+VERDICT: PASS
+
+Secondary (outside the verdict): E_a with sensor exponent -2/3 against -1/2
+   N     exp sets  mond2 cov  width ratio
+  15    -1/2    4      0.903        0.937
+  15    -2/3    4      0.925        1.044
+  25    -1/2    4      0.876        0.823
+  25    -2/3    4      0.882        0.841
+  50    -1/2    4      0.927        1.015
+  50    -2/3    4      0.895        0.916
+all N, exponent -1/2: coverage 0.902, width ratio 0.925
+all N, exponent -2/3: coverage 0.900, width ratio 0.934

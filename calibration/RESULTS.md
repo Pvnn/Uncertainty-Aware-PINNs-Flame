@@ -168,3 +168,53 @@ coverage contains the nominal level (n_eff = 40 x 7 target configurations = 280 
 Result: PASS in all four cells (0.90 harder 0.917 [0.879, 0.947], easier 0.884 [0.843, 0.921]; 0.95 harder 0.966 [0.935, 0.983], easier 0.943 [0.909, 0.967]),
 width ratios 1.020 and 1.032 as before. Both verdicts are reported: v1 (+/-0.03, fixed before the run) PASS, v2 PASS.
 The asymmetry (harder above nominal, easier below) has the direction expected from fitted sigma exponents slightly below 1 (stated after the run, so descriptive).
+
+
+### Scaling on the 12-configuration Case 1 grid (additional run)
+`python -m calibration.scaling data/records/case1_grid data/records/case1_grid_15sensor --control data/records/sigma0_control`
+(output in `scaling_output_ext.txt`). Same fit with the two 15-sensor configurations C1-G2-15 and C1-G5-15 added (12 configurations, df = 9); the
+10-configuration result above is unchanged and stays the original run.
+
+Noise exponent: 0.93 to 1.05 for all nine parameter-response combinations, every interval contains 1. Sensor exponent: spread -0.50 to -0.66, rmse -0.41 to -0.56, width95 -0.34 to -0.64.
+The sensor-exponent interval contains -0.5 in eight of nine combinations; the exception is the E_a spread (-0.661, [-0.778, -0.543]). For the error scale
+(rmse, width95), the quantities the conformal band follows, -0.5 lies inside all intervals, although the E_a point estimates are steeper (-0.56, -0.64).
+The clean-sensor control is unchanged.
+
+
+### Mondrian test 1 on the 12-configuration Case 1 grid (additional run)
+`python -m calibration.mondrian_test1 data/records/case1_grid data/records/case1_grid_15sensor data/records/case3_grid`
+(output in `mondrian_test1_output_ext.txt`). Same pass rule as the original run (SPLIT_DESIGN.md); 36 sets. The original 30-set run above stays the headline result.
+Pooled: own-only 0.909, Mondrian 0.893 (CP 0.873-0.910 with n_eff = sets x 30 = 1080 as in the rule; indicative), mean width ratio 1.038. Verdict: FAIL (coverage below 0.90 and no narrower).
+By noise level (coverage, width ratio): 0.01 0.901, 0.978; 0.02 0.889, 1.115; 0.05 0.885, 1.082; 0.10 0.895, 0.976.
+C1-G5-15 is under-covered by the pooled band (0.871, 0.730, 0.723 for sL, lam, Ea; bands 15 to 36 % too narrow), consistent with the explanation that pooling mixes
+sensor counts (observation made after the run).
+
+### Noise-level shift on the 12-configuration Case 1 grid (additional run)
+`python -m calibration.shift_noise_level data/records/case1_grid data/records/case1_grid_15sensor data/records/case3_grid`
+(output in `shift_noise_level_output_ext.txt`). Same code and rules as the first run (v1 fixed before the first run, v2 post-run); the 15-sensor pairs are added, the Case 3 rows are unchanged.
+Scaled coverage: 0.90 harder 0.919, easier 0.878; 0.95 harder 0.961, easier 0.944; mean scaled/own width ratio 1.026 and 1.029. Unscaled: 0.411 and 0.999 at 0.90, 0.493 and 0.999 at 0.95.
+v1: PASS. v2: PASS with n_eff = 40 x 9 target configurations = 360 per direction (CP intervals [0.886, 0.945], [0.839, 0.910] at 0.90; [0.936, 0.979], [0.916, 0.966] at 0.95).
+The easier direction is again slightly below nominal, the direction expected from the fitted sigma exponents.
+
+
+## Mondrian test 2 (A2): scale-normalised pooling
+`python -m calibration.mondrian_test2 data/records/case1_grid data/records/case1_grid_15sensor`
+(output in `mondrian_test2_output.txt`; 500 draws, seed 0, level 0.90 only). Pass rule fixed in SPLIT_DESIGN.md (commit 4610dc1) before the run; code 0b21040.
+
+12 Gaussian Case 1 configurations (36 sets). Score |relative error| / s with s = sigma / sqrt(N_obs) for all three parameters (exponents fixed in advance, not refitted);
+pool = all 40 cases of the other 11 configurations; calibration = 10 own cases + pool; test = the other 30 own cases.
+
+Pooled: own-only 0.909, Mondrian-2 0.900 (CP 0.864-0.929, n_eff = 30 x 12 = 360, indicative), mean width ratio 0.938. Verdict: PASS (interval contains 0.90, point coverage >= 0.85, width ratio <= 1.0).
+Mondrian test 1 (noise level only, no scaling) failed under its own rule (0.884 and 1.028 on the original grid, 0.893 and 1.038 on 12 configurations).
+
+| sensors | parameter | Mondrian-2 coverage | width ratio |
+|---|---|---|---|
+| 15 | sL / lam / Ea | 0.899 / 0.920 / 0.903 | 0.948 / 1.027 / 0.937 |
+| 25 | sL / lam / Ea | 0.931 / 0.880 / 0.876 | 0.935 / 0.879 / 0.823 |
+| 50 | sL / lam / Ea | 0.867 / 0.900 / 0.927 | 0.845 / 1.030 / 1.015 |
+
+Expected before the run: for E_a the fitted sensor exponent is steeper than -0.5, so its band should be too narrow at 15 sensors and too wide at 50. Observed: 0.903 at 15 (not below nominal),
+0.876 at 25, 0.927 at 50 (above). One standard error per cell is about 0.03 (120 test decisions), so no pattern is claimed. Secondary, outside the verdict: E_a with exponent -2/3
+gives coverage 0.900 and width ratio 0.934 overall (15: 0.925, 25: 0.882, 50: 0.895), flatter across sensor counts, not better overall.
+Limitations: sigma and N_obs of the target must be known; the exponents come from the scaling fit on the same records (rounded theoretical values, rule fixed before the run);
+n_eff is indicative because parameters and draws share cases. The Case 3 configurations have no partner with matching noise and sensors and are not part of this test.
