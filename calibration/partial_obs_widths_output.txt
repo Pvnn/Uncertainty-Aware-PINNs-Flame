@@ -1,0 +1,14 @@
+all-field reference C1-G5-25 restricted to the same seeds; level 0.9; widths are relative (fraction of the true value) in %
+par   config             rmse %  spread %  between %  w odd/even %  w 20 cases %  ratio o/e  ratio 20       boot 95 %
+sL    C1-G5-25 (all)       1.43     1.386       1.46          2.59          2.22       1.00      1.00
+sL    C1-G5-25-hideT       1.78     1.399       1.81          3.16          2.72       1.22      1.23    0.68,  1.96
+lam   C1-G5-25 (all)      13.79    12.673      13.44         24.51         23.55       1.00      1.00
+lam   C1-G5-25-hideT      18.79    22.152      18.75         42.47         41.45       1.73      1.76    0.65,  2.31
+Ea    C1-G5-25 (all)       2.15     1.999       2.04          4.10          4.00       1.00      1.00
+Ea    C1-G5-25-hideT       3.50     3.865       3.36          8.82          8.66       2.15      2.16    0.78,  3.34
+sL    C1-G5-25-hideu     233.28    49.328      44.79        302.67        289.83     116.64    130.55   78.26,172.44
+lam   C1-G5-25-hideu     128.63    57.200      52.60        187.34        189.95       7.64      8.07    6.99, 10.16
+Ea    C1-G5-25-hideu      27.13     5.665       4.96         36.01         34.85       8.78      8.70    7.41, 13.82
+
+Coverage is not reported: 10 calibration cases make the 0.90 band the largest of 10 scores (coverage about 0.91 by construction).
+hideu is a control: the estimates are far from the truth in every case (see rmse); the ratios are not meaningful and no width claim is made.
