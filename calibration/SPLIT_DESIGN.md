@@ -128,3 +128,12 @@ The rule above is unchanged (commit 4610dc1) and the verdict stands (run after c
 1. Leakage: the 40 cases are the same true parameter sets in every configuration, so the pool "all 40 cases of the other 11 configurations" includes the test cases at other noise levels. Check: pool restricted to the same 10 case indices as the calibration cases (110 pool scores + 10 own).
 2. Width: the rule used the mean of the per-draw ratios (Mondrian half-width / own-only half-width). Also reported: mean Mondrian width / mean own-only width over draws (per cell, then averaged over the 36 cells), because the own-only band from 10 cases is the largest of 10 scores and varies a lot.
 3. Sensor count: coverage per N_obs (15, 25, 50) for each parameter. Prediction written first, before this check: for E_a the sensor exponent is steeper than -1/2, so coverage below nominal at 15 sensors and above at 50. The first run did not bear this out (0.903 at 15, 0.927 at 50); no pattern is claimed.
+
+
+## Partial observability (A3, C-H): descriptive analysis, fixed before the run
+
+Data: data/records/partial_obs (C1-G5-25-hideT: temperature hidden, only u observed; C1-G5-25-hideu: u hidden, only T observed), 20 cases (data seeds 1-20) x 8 members, Gaussian 5 %, 25 sensors.
+Reference: all-field C1-G5-25, restricted to the same seeds 1-20 (paired cases). Score |relative error|. With 20 cases an odd/even split gives 10 calibration cases, so the 0.90 band is the largest of 10 scores and the coverage is about 0.91 by construction; coverage is therefore not reported.
+Reported per parameter: rmse, mean member spread, the standard deviation of the case estimates across cases, the 90 % band width (mean of the odd and even calibration bands), the 90 % band from all 20 cases (19th smallest score),
+and the ratio of both widths to the all-field widths (the 20-case ratio with a paired bootstrap 95 % interval, 2000 resamples, seed 0, indicative).
+No pass rule. hideT is the result; hideu is a control showing that the velocity must be measured (the fits collapse), and carries no coverage or width claim.
