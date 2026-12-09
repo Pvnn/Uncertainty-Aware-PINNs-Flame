@@ -1,0 +1,115 @@
+
+level 0.90: Case 1 noise-level shifts (same N_obs); 3 parameters pooled, 120 decisions per row
+source    target    dir      unscaled  scaled  w_unsc  w_scal
+C1-G1-15  C1-G10-15 harder      0.183   0.958    0.13    1.29
+C1-G1-15  C1-G2-15  harder      0.642   0.942    0.54    1.08
+C1-G1-15  C1-G5-15  harder      0.350   0.917    0.24    1.18
+C1-G1-25  C1-G10-25 harder      0.100   0.908    0.10    0.99
+C1-G1-25  C1-G2-25  harder      0.550   0.883    0.51    1.02
+C1-G1-25  C1-G5-25  harder      0.200   0.883    0.18    0.89
+C1-G1-50  C1-G10-50 harder      0.150   0.975    0.13    1.26
+C1-G1-50  C1-G2-50  harder      0.758   0.975    0.68    1.36
+C1-G1-50  C1-G5-50  harder      0.300   0.950    0.24    1.20
+C1-G10-15 C1-G1-15  easier      1.000   0.842    7.88    0.79
+C1-G10-15 C1-G2-15  easier      1.000   0.833    4.27    0.85
+C1-G10-15 C1-G5-15  easier      1.000   0.825    1.88    0.94
+C1-G10-25 C1-G1-25  easier      1.000   0.925   10.13    1.01
+C1-G10-25 C1-G2-25  easier      1.000   0.892    5.11    1.02
+C1-G10-25 C1-G5-25  easier      1.000   0.883    1.79    0.90
+C1-G10-50 C1-G1-50  easier      1.000   0.808    7.94    0.79
+C1-G10-50 C1-G2-50  easier      1.000   0.942    5.36    1.07
+C1-G10-50 C1-G5-50  easier      1.000   0.875    1.88    0.94
+C1-G2-25  C1-G1-25  easier      1.000   0.883    2.01    1.00
+C1-G2-25  C1-G10-25 harder      0.283   0.892    0.20    0.99
+C1-G2-25  C1-G5-25  harder      0.433   0.883    0.35    0.88
+C1-G2-50  C1-G1-50  easier      0.983   0.792    1.54    0.77
+C1-G2-50  C1-G10-50 harder      0.208   0.867    0.19    0.96
+C1-G2-50  C1-G5-50  harder      0.483   0.875    0.35    0.89
+C1-G5-25  C1-G1-25  easier      1.000   0.933    5.69    1.14
+C1-G5-25  C1-G10-25 harder      0.617   0.958    0.56    1.12
+C1-G5-25  C1-G2-25  easier      1.000   0.933    2.87    1.15
+C1-G5-50  C1-G1-50  easier      1.000   0.833    4.33    0.87
+C1-G5-50  C1-G10-50 harder      0.542   0.917    0.54    1.08
+C1-G5-50  C1-G2-50  easier      1.000   0.950    2.84    1.14
+C1-G2-15  C1-G1-15  easier      1.000   0.892    1.86    0.93
+C1-G2-15  C1-G10-15 harder      0.342   0.942    0.24    1.21
+C1-G2-15  C1-G5-15  harder      0.575   0.908    0.43    1.07
+C1-G5-15  C1-G1-15  easier      1.000   0.875    4.69    0.94
+C1-G5-15  C1-G10-15 harder      0.675   0.900    0.61    1.22
+C1-G5-15  C1-G2-15  easier      1.000   0.883    2.48    0.99
+
+level 0.95: Case 1 noise-level shifts (same N_obs); 3 parameters pooled, 120 decisions per row
+source    target    dir      unscaled  scaled  w_unsc  w_scal
+C1-G1-15  C1-G10-15 harder      0.183   0.967    0.10    0.97
+C1-G1-15  C1-G2-15  harder      0.692   0.950    0.49    0.98
+C1-G1-15  C1-G5-15  harder      0.392   0.925    0.21    1.03
+C1-G1-25  C1-G10-25 harder      0.233   0.975    0.11    1.10
+C1-G1-25  C1-G2-25  harder      0.792   0.975    0.62    1.24
+C1-G1-25  C1-G5-25  harder      0.325   0.967    0.22    1.10
+C1-G1-50  C1-G10-50 harder      0.158   0.983    0.12    1.20
+C1-G1-50  C1-G2-50  harder      0.842   0.983    0.66    1.32
+C1-G1-50  C1-G5-50  harder      0.367   0.992    0.23    1.14
+C1-G10-15 C1-G1-15  easier      1.000   0.933   10.60    1.06
+C1-G10-15 C1-G2-15  easier      1.000   0.958    5.18    1.04
+C1-G10-15 C1-G5-15  easier      1.000   0.950    2.14    1.07
+C1-G10-25 C1-G1-25  easier      1.000   0.967    9.98    1.00
+C1-G10-25 C1-G2-25  easier      1.000   0.967    6.31    1.26
+C1-G10-25 C1-G5-25  easier      1.000   0.950    2.21    1.11
+C1-G10-50 C1-G1-50  easier      1.000   0.900    8.56    0.86
+C1-G10-50 C1-G2-50  easier      1.000   0.967    5.53    1.11
+C1-G10-50 C1-G5-50  easier      1.000   0.950    1.92    0.96
+C1-G2-25  C1-G1-25  easier      1.000   0.933    1.64    0.82
+C1-G2-25  C1-G10-25 harder      0.325   0.975    0.18    0.91
+C1-G2-25  C1-G5-25  harder      0.550   0.925    0.35    0.88
+C1-G2-50  C1-G1-50  easier      0.983   0.858    1.58    0.79
+C1-G2-50  C1-G10-50 harder      0.242   0.933    0.18    0.92
+C1-G2-50  C1-G5-50  harder      0.558   0.933    0.36    0.89
+C1-G5-25  C1-G1-25  easier      1.000   0.950    4.66    0.93
+C1-G5-25  C1-G10-25 harder      0.758   0.975    0.52    1.03
+C1-G5-25  C1-G2-25  easier      1.000   0.983    2.84    1.14
+C1-G5-50  C1-G1-50  easier      1.000   0.917    4.43    0.89
+C1-G5-50  C1-G10-50 harder      0.683   0.975    0.52    1.04
+C1-G5-50  C1-G2-50  easier      1.000   0.983    2.89    1.16
+C1-G2-15  C1-G1-15  easier      1.000   0.950    2.08    1.04
+C1-G2-15  C1-G10-15 harder      0.375   0.958    0.20    1.01
+C1-G2-15  C1-G5-15  harder      0.608   0.950    0.42    1.04
+C1-G5-15  C1-G1-15  easier      1.000   0.933    5.15    1.03
+C1-G5-15  C1-G10-15 harder      0.783   0.950    0.49    0.98
+C1-G5-15  C1-G2-15  easier      1.000   0.942    2.45    0.98
+
+Pooled by shift kind (CP intervals indicative: decisions share calibration and test cases)
+case   kind   dir      level cells  unscaled  scaled       CP scaled  w_unsc  w_scal
+case1  noise  harder    0.90    54     0.411   0.919   0.906, 0.930    0.35    1.09
+case1  noise  harder    0.95    54     0.493   0.961   0.952, 0.968    0.33    1.05
+case1  noise  easier    0.90    54     0.999   0.878   0.863, 0.891    4.14    0.96
+case1  noise  easier    0.95    54     0.999   0.944   0.933, 0.953    4.45    1.01
+case1  nobs   harder    0.90    36     0.733   0.892   0.875, 0.908    0.69    1.03
+case1  nobs   harder    0.95    36     0.838   0.952   0.940, 0.963    0.71    1.05
+case1  nobs   easier    0.90    36     0.973   0.892   0.875, 0.908    1.55    1.02
+case1  nobs   easier    0.95    36     0.988   0.951   0.939, 0.962    1.56    1.03
+case1  both   harder    0.90   108     0.422   0.916   0.907, 0.924    0.38    1.09
+case1  both   harder    0.95   108     0.492   0.959   0.953, 0.965    0.37    1.06
+case1  both   easier    0.90   108     0.989   0.872   0.862, 0.882    4.51    0.96
+case1  both   easier    0.95   108     0.995   0.946   0.939, 0.952    4.87    1.02
+case3  both   harder    0.90     6     0.575   0.887   0.841, 0.925    0.47    0.92
+case3  both   harder    0.95     6     0.658   0.942   0.904, 0.968    0.50    0.99
+case3  both   easier    0.90     6     1.000   0.954   0.919, 0.977    2.30    1.11
+case3  both   easier    0.95     6     1.000   0.958   0.925, 0.980    2.16    1.05
+
+Primary check (Case 1 noise shifts; scaled coverage within +/-0.03 of nominal in both directions; width ratio <= 1.25)
+  level 0.90 harder: scaled coverage 0.919 (unscaled 0.411): ok
+  level 0.90 easier: scaled coverage 0.878 (unscaled 0.999): ok
+  level 0.90 mean scaled/own width ratio 1.026: ok
+  level 0.95 harder: scaled coverage 0.961 (unscaled 0.493): ok
+  level 0.95 easier: scaled coverage 0.944 (unscaled 0.999): ok
+  level 0.95 mean scaled/own width ratio 1.029: ok
+VERDICT: PASS
+
+RULE v2 (adopted after the run, on review; see SPLIT_DESIGN.md): Clopper-Pearson 95 % interval for scaled coverage contains nominal, point coverage >= nominal - 0.05, width ratio <= 1.25; n_eff = 40 x distinct target configurations
+  level 0.90 harder: scaled coverage 0.919, n_eff 360, CP [0.886, 0.945]: ok
+  level 0.90 easier: scaled coverage 0.878, n_eff 360, CP [0.839, 0.910]: ok
+  level 0.90 mean scaled/own width ratio 1.026: ok
+  level 0.95 harder: scaled coverage 0.961, n_eff 360, CP [0.936, 0.979]: ok
+  level 0.95 easier: scaled coverage 0.944, n_eff 360, CP [0.916, 0.966]: ok
+  level 0.95 mean scaled/own width ratio 1.029: ok
+VERDICT v2 (post-run): PASS
