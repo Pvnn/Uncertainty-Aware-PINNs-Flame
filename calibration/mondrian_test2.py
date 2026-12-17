@@ -6,6 +6,10 @@ Score |relative error| / s with s = sigma * N_obs ** n_exp. Verdict: n_exp = -1/
 Secondary (outside the verdict): E_a with n_exp = -2/3.
 
     python -m calibration.mondrian_test2 data/records/case1_grid data/records/case1_grid_15sensor
+    python -m calibration.mondrian_test2 data/records/case1_grid data/records/case1_grid_15sensor --post-run
+
+--post-run prints the checks made after the verdict (pool restricted to the calibration case indices, both width
+ratios, coverage per sensor count). The pre-fixed rule and its verdict are not changed by them.
 """
 import sys
 
@@ -34,28 +38,47 @@ def mondrian_quantile(own_cal_scaled, pool_scaled, level):
                               1.0 - level)
 
 
-def run_cell(tgt, others, param, n_exp=DEFAULT_EXP, level=LEVEL, n_own=N_OWN, repeats=REPEATS, seed=0):
+def at_seeds(cfg, values, seeds):
+    """values[i] belongs to cfg.seeds[i]; return the entries for the given data seeds."""
+    seeds = np.asarray(seeds)
+    idx = np.searchsorted(cfg.seeds, seeds)
+    ok = idx < cfg.seeds.size
+    if not ok.all() or np.any(cfg.seeds[idx] != seeds):
+        raise ValueError(f"{cfg.config_id}: data seeds of the calibration cases are missing")
+    return values[idx]
+
+
+def run_cell(tgt, others, param, n_exp=DEFAULT_EXP, level=LEVEL, n_own=N_OWN, repeats=REPEATS, seed=0,
+             same_cases=False):
     t = np.abs(tgt.rel_err(param))
     s_t = scale(tgt, n_exp)
-    pool = np.concatenate([np.abs(o.rel_err(param)) / scale(o, n_exp) for o in others])
+    scaled = [np.abs(o.rel_err(param)) / scale(o, n_exp) for o in others]
+    pool_all = np.concatenate(scaled)
     rng = np.random.default_rng(seed)
     n = t.size
-    cov_own, cov_m, ratio = [], [], []
+    cov_own, cov_m, ratio, halves, owns = [], [], [], [], []
     for _ in range(repeats):
         perm = rng.permutation(n)
         cal, test = perm[:n_own], perm[n_own:]
         q_own = conformal_quantile(t[cal], 1.0 - level)
         if not np.isfinite(q_own):
             raise ValueError("own-only band is infinite: n_own is too small for this level")
+        if same_cases:
+            pool = np.concatenate([at_seeds(o, v, tgt.seeds[cal]) for o, v in zip(others, scaled)])
+        else:
+            pool = pool_all
         half = mondrian_quantile(t[cal] / s_t, pool, level) * s_t
         cov_own.append(np.mean(t[test] <= q_own))
         cov_m.append(np.mean(t[test] <= half))
         ratio.append(half / q_own)
+        halves.append(half)
+        owns.append(q_own)
     return {"cov_own": float(np.mean(cov_own)), "cov_m": float(np.mean(cov_m)), "ratio": float(np.mean(ratio)),
+            "ratio_of_means": float(np.mean(halves) / np.mean(owns)),
             "n_test": int(n - n_own), "n_exp": n_exp}
 
 
-def collect(configs, exps=None, params=None, level=LEVEL, n_own=N_OWN, repeats=REPEATS):
+def collect(configs, exps=None, params=None, level=LEVEL, n_own=N_OWN, repeats=REPEATS, same_cases=False):
     exps = exps or {}
     elig = eligible(configs)
     cells = []
@@ -66,7 +89,7 @@ def collect(configs, exps=None, params=None, level=LEVEL, n_own=N_OWN, repeats=R
         for p in tgt.params:
             if params is not None and p not in params:
                 continue
-            c = run_cell(tgt, others, p, exps.get(p, DEFAULT_EXP), level, n_own, repeats)
+            c = run_cell(tgt, others, p, exps.get(p, DEFAULT_EXP), level, n_own, repeats, same_cases=same_cases)
             c.update(cfg=tgt.config_id, param=p, nobs=tgt.n_obs, noise=tgt.noise_level)
             cells.append(c)
     return cells
@@ -122,7 +145,35 @@ def main(folders):
         print(f"all N, exponent {label}: coverage {_mean(grp, 'cov_m'):.3f}, width ratio {_mean(grp, 'ratio'):.3f}")
 
 
+def post_run_report(configs):
+    print("POST-RUN CHECKS (made after the verdict; the pre-fixed rule and its verdict are unchanged)")
+    for label, same in (("A. pool = all 40 cases of the other 11 configurations (as in the verdict run)", False),
+                        ("B. pool = the same 10 case indices as the calibration cases (110 pool scores)", True)):
+        cells = collect(configs, same_cases=same)
+        v = verdict(cells)
+        print(f"\n{label}")
+        if v["sets"] == 0:
+            print("  not applicable")
+            continue
+        print(f"  pooled over {v['sets']} sets: own {v['cov_own']:.3f}, Mondrian-2 {v['cov_m']:.3f} "
+              f"[CP {v['ci'][0]:.3f}, {v['ci'][1]:.3f}, n_eff {v['n_eff']}]")
+        print(f"  width: mean of per-draw ratios {v['ratio']:.3f} (used by the rule); "
+              f"mean Mondrian / mean own-only width per cell, averaged over cells {_mean(cells, 'ratio_of_means'):.3f}")
+        print("  coverage by sensor count:")
+        for p in ("Ea", "lam", "sL"):
+            parts = []
+            for n_obs in sorted({c["nobs"] for c in cells}):
+                sel = [c for c in cells if c["param"] == p and c["nobs"] == n_obs]
+                parts.append(f"N={n_obs}: {_mean(sel, 'cov_m'):.3f}")
+            print(f"    {p:<5}" + "   ".join(parts))
+        print("  same rule applied post-run:", "PASS" if v["passed"] else "FAIL")
+
+
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if not args:
         sys.exit(__doc__)
-    main(sys.argv[1:])
+    if "--post-run" in sys.argv[1:]:
+        post_run_report([c for f in args for c in load_folder(f)])
+    else:
+        main(args)

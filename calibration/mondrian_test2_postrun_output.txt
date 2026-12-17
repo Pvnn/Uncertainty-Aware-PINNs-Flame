@@ -1,0 +1,19 @@
+POST-RUN CHECKS (made after the verdict; the pre-fixed rule and its verdict are unchanged)
+
+A. pool = all 40 cases of the other 11 configurations (as in the verdict run)
+  pooled over 36 sets: own 0.909, Mondrian-2 0.900 [CP 0.864, 0.929, n_eff 360]
+  width: mean of per-draw ratios 0.938 (used by the rule); mean Mondrian / mean own-only width per cell, averaged over cells 0.877
+  coverage by sensor count:
+    Ea   N=15: 0.903   N=25: 0.876   N=50: 0.927
+    lam  N=15: 0.920   N=25: 0.880   N=50: 0.900
+    sL   N=15: 0.899   N=25: 0.931   N=50: 0.867
+  same rule applied post-run: PASS
+
+B. pool = the same 10 case indices as the calibration cases (110 pool scores)
+  pooled over 36 sets: own 0.909, Mondrian-2 0.900 [CP 0.864, 0.929, n_eff 360]
+  width: mean of per-draw ratios 0.937 (used by the rule); mean Mondrian / mean own-only width per cell, averaged over cells 0.879
+  coverage by sensor count:
+    Ea   N=15: 0.898   N=25: 0.875   N=50: 0.927
+    lam  N=15: 0.915   N=25: 0.886   N=50: 0.902
+    sL   N=15: 0.902   N=25: 0.916   N=50: 0.877
+  same rule applied post-run: PASS

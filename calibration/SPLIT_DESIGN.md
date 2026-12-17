@@ -120,3 +120,11 @@ Otherwise it is reported as a negative result. Level 0.90 only (10 own cases giv
 
 Expected before the run: for E_a the fitted sensor exponent is steeper than -0.5 (spread -0.66, rmse -0.56), so the E_a scaled band should be somewhat too
 narrow at 15 sensors (coverage below nominal) and too wide at 50 (above). Secondary, outside the verdict: E_a with exponent -2/3, reported separately.
+
+
+### Mondrian test 2: post-run checks (added after the verdict, on review by Pavan)
+
+The rule above is unchanged (commit 4610dc1) and the verdict stands (run after commit 0b21040): PASS. The following are descriptive checks made after the verdict and are reported as post-run:
+1. Leakage: the 40 cases are the same true parameter sets in every configuration, so the pool "all 40 cases of the other 11 configurations" includes the test cases at other noise levels. Check: pool restricted to the same 10 case indices as the calibration cases (110 pool scores + 10 own).
+2. Width: the rule used the mean of the per-draw ratios (Mondrian half-width / own-only half-width). Also reported: mean Mondrian width / mean own-only width over draws (per cell, then averaged over the 36 cells), because the own-only band from 10 cases is the largest of 10 scores and varies a lot.
+3. Sensor count: coverage per N_obs (15, 25, 50) for each parameter. Prediction written first, before this check: for E_a the sensor exponent is steeper than -1/2, so coverage below nominal at 15 sensors and above at 50. The first run did not bear this out (0.903 at 15, 0.927 at 50); no pattern is claimed.
