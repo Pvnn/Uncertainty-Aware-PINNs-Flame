@@ -2,11 +2,12 @@
 
 | File | What it does |
 |---|---|
-| `case1_solver.py` | The Case 1 reference solver (`ref_free_simple.py`) as a function `(lambda, Ea) -> (sL, T(x), u(x))`. Line-for-line port; reproduces the stored reference bit for bit. Uses numba if installed (0.015-0.026 s/solve), else plain Python (0.6-2 s/solve). |
+| `case1_solver.py` | The Case 1 reference solver (`ref_free_simple.py`) as a function `(lambda, Ea) -> (sL, T(x), u(x))`. Line-for-line port; reproduces the stored reference bit for bit. One addition to the stopping rule so that it also works for sL >= 0.5 (see below). Uses numba if installed (0.015-0.026 s/solve), else plain Python (0.6-2 s/solve). |
 | `case1_lsq.py` | Weighted least squares in log-parameters + Gauss-Newton (Jacobian) covariance; 90 % intervals; sL by the delta method. |
 | `case1_mcmc.py` | MCMC posterior (emcee) with the same solver and likelihood; 90 % credible intervals and convergence diagnostics. |
 | `case3_ea_posterior.py` | Case 3: one-dimensional grid posterior over Ea with Cantera; Lambda derived as the solver's eigenvalue. |
-| `check_perturbed.py` | Sign-off checks of the Case 1 solver at the shifted parameters of `data/draws_perturbed/`. |
+| `check_perturbed.py` | Sign-off checks of the Case 1 solver at the shifted parameters (level 1 and level 2 corners); data checks for the files present in `data/draws_perturbed/`. |
+| `test_case1_solver.py` | Tests: truth bit-identical to the stored reference; complete, monotone profile at all eight corners; sL > 0.5 stops. |
 | `lsq_summary.py` | Merges new least-squares fits into `lsq_case1_all.csv` and rebuilds the coverage table. |
 | `time_solvers.py` | Times one forward solve of the Case 1 solver and of the Case 3 Cantera counterflow solver. |
 | `lsq_case1.csv` | Least-squares fits for `case1_gaussian_n05_obs25_s0001..s0003` and `case1_gaussian_n02_obs50_s0001`. |
@@ -76,13 +77,25 @@ chi2/dof 1.05. Over all 40 Case 3 G5-25 datasets (`case3_ea_posterior_all.csv`):
 [0.87, 1.00], Lambda 0.950 [0.83, 0.99]; mean |error| 0.044 % and 0.061 %; mean half-width 0.110 % and 0.154 %;
 z-score sd 0.81, i.e. slightly conservative; chi2/dof 0.75-1.17; 8 min in total.
 
-**Solver at shifted parameters** (`perturbed_checks.csv`; lambda x {0.85, 1.15}, Ea x {0.95, 1.05}): the shooting
-converges at all four corners in 34-54 of the 500 allowed bisection steps by the original stopping rule; the temperature
-rise is complete (99 %) by 0.81-1.08 mm of the 1.5 mm domain; sL changes by -19 to +22 % and is smooth (a quadratic in
-log-parameters fits it to 5e-7 over +/-2 %, as at the truth; d ln sL / d ln lambda = 0.499, the sqrt(lambda) of laminar
-flame theory); the downstream round-off jitter is 11-23 K (11 K at the truth), under 10 % of the 5 % sensor noise; the
-clean values and sL in `data/draws_perturbed/` equal the solver output exactly; and least squares on the 10 noisy cases
-per corner recovers the corner values (mean bias sL -0.4 to -0.5 %, lambda -0.3 to -0.5 %, Ea +0.1 %; chi2/dof 1.00).
+**Solver at shifted parameters** (`perturbed_checks.csv`). Level 1: lambda x {0.85, 1.15}, Ea x {0.95, 1.05}.
+Level 2: lambda x {0.70, 1.30}, Ea x {0.90, 1.10}. At all eight corners the shooting stops in 30-54 of the 500 allowed
+bisection steps; the temperature rise is complete (99 %) by 0.70-1.22 mm of the 1.5 mm domain and the profile is monotone;
+sL changes by -35 to +49 % and is smooth (a quadratic in log-parameters fits it to 5-6e-7 over +/-2 %, as at the truth;
+d ln sL / d ln lambda = 0.498-0.499, the sqrt(lambda) of laminar flame theory); the downstream round-off jitter of the
+profile is 11-26 K (11 K at the truth), under 10 % of the 5 % sensor noise. Level 1 data: the clean values and sL in
+`data/draws_perturbed/` equal the solver output exactly, and least squares on the 10 noisy cases per corner recovers the
+corner values (mean bias sL -0.4 to -0.6 %, lambda -0.3 to -0.5 %, Ea +0.1 %; chi2/dof 0.99-1.00; the least-squares
+numbers move by about 0.1 point between Linux and Windows, from the downstream round-off jitter). Level 2 data files were
+not available here; run `python -m reference.check_perturbed` with them in `data/draws_perturbed/` to add those checks.
+
+**Stopping-rule fix (lambda x 1.30, Ea x 0.90).** At this corner sL = 0.512. The original rule of `ref_free_simple.py`
+stops on a full sweep or when the bisection bracket is below 1e-16, but doubles near 0.5 are 1.1e-16 apart, so the bracket
+can never get there: the loop ran all 500 steps, the final fill was skipped, and the profile was T = 0, u = 0 from
+x = 1.355 mm to the outlet (970 of 10 000 points; 3 of the 25 G5-25 sensors, 5 of the 50 G5-50 sensors). The solver now
+also stops when the bracket cannot be halved (its midpoint equals an end) and raises if it ever runs out of steps. For
+sL < 0.5 the original rule always fires first, so nothing changes there: the truth is still bit-identical to the stored
+reference and 285 random points with sL < 0.5 give bit-identical profiles. Datasets made at this corner with the old
+solver contain the zero tail and must be regenerated.
 
 Identifiability by observed field (least squares, G5-25, 40 cases), mean |error| / 90 % half-width:
 

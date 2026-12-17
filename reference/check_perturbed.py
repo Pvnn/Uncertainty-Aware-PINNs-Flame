@@ -1,8 +1,9 @@
 """Sign-off checks for reference/case1_solver.py at perturbed parameters.
 
 For each (lambda factor, Ea factor) the checks are:
-  1. convergence  : bisection stops by the rule of ref_free_simple.py (bracket < 1e-16 or a full sweep),
-                    in fewer than the 500 allowed steps, with a final bracket of a few ulp of sL
+  1. convergence  : bisection stops by the rule of ref_free_simple.py (bracket < 1e-16 or a full sweep)
+                    or, for sL >= 0.5 where that rule cannot be met, at the float limit (bracket of 1 ulp),
+                    in fewer than the 500 allowed steps
   2. flame inside : the temperature rise is complete before the outlet (T reaches 99 % of T_max - T_in)
   3. sL smooth    : sL on a 9 x 9 grid of +/-2 % around the point is fitted by a quadratic in
                     (log lambda, log Ea) to ~1e-9 relative, and has the expected signs
@@ -11,7 +12,10 @@ For each (lambda factor, Ea factor) the checks are:
   5. data         : T_clean, u_clean and true sL in Pavan's draws_perturbed files equal the solver output
   6. recovery     : weighted least squares on the 10 noisy draws of the corner recovers the corner values
 
-Usage (repo root): python -m reference.check_perturbed [--draws data/draws_perturbed] [--out reference/perturbed_checks.csv]
+Corners: level 1 = lambda x {0.85, 1.15}, Ea x {0.95, 1.05}; level 2 = lambda x {0.70, 1.30}, Ea x {0.90, 1.10}.
+Checks 5 and 6 run only for corners whose files are present in --draws.
+
+Usage (repo root): python -m reference.check_perturbed [--levels 1 2] [--draws data/draws_perturbed] [--out reference/perturbed_checks.csv]
 """
 import argparse
 import csv
@@ -24,7 +28,12 @@ import numpy as np
 
 from reference import case1_solver as s
 
-CORNERS = [(0.85, 0.95), (0.85, 1.05), (1.15, 0.95), (1.15, 1.05)]
+LEVELS = {1: (0.15, 0.05), 2: (0.30, 0.10)}   # +/- relative shift of lambda and Ea
+
+
+def corners(level):
+    dl, de = LEVELS[level]
+    return [(round(1 + a * dl, 2), round(1 + b * de, 2)) for a in (-1, 1) for b in (-1, 1)]
 
 
 @s.njit(cache=True)
@@ -42,7 +51,7 @@ def _shoot_diag(lam, Ea, T0, p0, YF0, n_grids, n_steps, L):
     u0_l, u0_r = 0.0, 1.0
     i = 0
     k = 0
-    full_sweep = False
+    how = 3                      # 0 full sweep, 1 bracket < 1e-16, 2 float limit, 3 did not stop
     for k in range(n_steps):
         u[0] = (u0_l + u0_r) / 2
         c1 = dx * rho[0] * s.CP / lam * u[0]
@@ -65,16 +74,22 @@ def _shoot_diag(lam, Ea, T0, p0, YF0, n_grids, n_steps, L):
                 rho[i] = rho[0] * u[0] / u[i]
                 YF[i] = YF[0] + s.CP * (T[0] - T[i]) / s.QF
                 omega[i] = s.A * math.exp(-Ea / (s.R * T[i])) * (YF[i] * rho[i]) ** s.NU
-        if is_converge or u0_r - u0_l < 1e-16:
-            full_sweep = is_converge
+        mid = (u0_l + u0_r) / 2
+        if is_converge:
+            how = 0
+        elif u0_r - u0_l < 1e-16:
+            how = 1
+        elif mid == u0_l or mid == u0_r:
+            how = 2
+        if how < 3:
             break
-    return k + 1, u0_r - u0_l, full_sweep, i, T_max
+    return k + 1, u0_r - u0_l, how, i, T_max
 
 
 def solver_checks(fl, fe):
     lam, Ea = s.LAM_TRUE * fl, s.EA_TRUE * fe
     YF0 = 0.46 / (0.46 + 4)
-    steps, bracket, full_sweep, i_stop, T_max = _shoot_diag(lam, Ea, 298.0, 101325.0, YF0, s.N_GRIDS, s.N_STEPS, s.L)
+    steps, bracket, how, i_stop, T_max = _shoot_diag(lam, Ea, 298.0, 101325.0, YF0, s.N_GRIDS, s.N_STEPS, s.L)
     x, T, u, sL = s.solve(lam, Ea)
     rise = (T - 298.0) / (T_max - 298.0)
     x99 = x[np.argmax(rise >= 0.99)] if rise.max() >= 0.99 else np.nan
@@ -101,7 +116,7 @@ def solver_checks(fl, fe):
 
     return {"lam_factor": fl, "Ea_factor": fe, "lam": lam, "Ea": Ea, "sL": sL, "sL_vs_true_pct": 100 * (sL / 0.3435396153512045 - 1),
             "bisection_steps": int(steps), "final_bracket": bracket, "bracket_over_sL": bracket / sL,
-            "stopped_by": "full sweep" if full_sweep else "bracket < 1e-16",
+            "stopped_by": ("full sweep", "bracket < 1e-16", "float limit", "DID NOT STOP")[how],
             "x_front_mm": x50 * 1e3, "x_99pct_rise_mm": x99 * 1e3, "T_end": float(T[-1]), "T_max": T_max,
             "dlnsL_dlnlam": coef[1], "dlnsL_dlnEa": coef[2], "sL_quadfit_max_rel_err": fit_resid,
             **{f"jitter_K_{r}": v for r, v in jit.items()}}
@@ -139,10 +154,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--draws", default="data/draws_perturbed")
     ap.add_argument("--out", default="reference/perturbed_checks.csv")
+    ap.add_argument("--levels", type=int, nargs="+", default=[1, 2], choices=sorted(LEVELS))
     a = ap.parse_args()
-    rows = [dict(solver_checks(1.0, 1.0), n_files=0)]
-    for fl, fe in CORNERS:
-        r = solver_checks(fl, fe)
+    rows = [dict(level=0, **solver_checks(1.0, 1.0), n_files=0)]
+    for level, (fl, fe) in [(lv, c) for lv in a.levels for c in corners(lv)]:
+        r = dict(level=level, **solver_checks(fl, fe), n_files=0)
         files = sorted(glob.glob(os.path.join(a.draws, f"case1_*_pert{fl:.2f}_{fe:.2f}_s*.npz")))
         if files:
             r.update(data_checks(files, r["lam"], r["Ea"]))

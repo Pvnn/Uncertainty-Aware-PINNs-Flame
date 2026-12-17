@@ -8,6 +8,12 @@ the eigenvalue the bisection finds, so the forward model is (lambda, Ea) -> (sL,
 
 The inner loop is compiled with numba when available (same arithmetic, about 100x
 faster); otherwise it runs in plain Python like the original script.
+
+Stopping rule: as in the original (a full sweep, or bracket < 1e-16), plus one addition: stop when the
+bracket cannot be halved any more (its midpoint equals an end). The original rule alone can never be met
+when sL >= 0.5, because doubles there are 1.1e-16 apart; the loop then ran all 500 steps and left the
+profile beyond the last sweep unfilled (T = 0). For sL < 0.5 the original rule always fires first, so
+results there are unchanged bit for bit. If the loop still runs out of steps, solve() raises.
 """
 import math
 
@@ -48,6 +54,7 @@ def _shoot(lam, Ea, T0, p0, YF0, n_grids, n_steps, L):
     T_max = T[0] + QF * YF[0] / CP
     u0_l, u0_r = 0.0, 1.0
     i = 0
+    stopped = False
     for k in range(n_steps):
         u[0] = (u0_l + u0_r) / 2
         c1 = dx * rho[0] * CP / lam * u[0]
@@ -70,19 +77,23 @@ def _shoot(lam, Ea, T0, p0, YF0, n_grids, n_steps, L):
                 rho[i] = rho[0] * u[0] / u[i]
                 YF[i] = YF[0] + CP * (T[0] - T[i]) / QF
                 omega[i] = A * math.exp(-Ea / (R * T[i])) * (YF[i] * rho[i]) ** NU
-        if is_converge or u0_r - u0_l < 1e-16:
+        mid = (u0_l + u0_r) / 2
+        if is_converge or u0_r - u0_l < 1e-16 or mid == u0_l or mid == u0_r:
+            stopped = True
             if i < n_grids - 1:
                 for j in range(i, n_grids):
                     T[j] = T[i - 1]
                     u[j] = u[i - 1]
             break
-    return T, u, u[0], i
+    return T, u, u[0], i, stopped
 
 
 def solve(lam=LAM_TRUE, Ea=EA_TRUE, T_in=298.0, phi=0.46, p_atm=1.0, n_grids=N_GRIDS, L=L):
     """Return x, T, u (arrays on the reference grid) and sL for given lambda (W/(m K)) and Ea (J/mol)."""
     YF0 = phi / (phi + (2 * 32 / 16))
-    T, u, sL, _ = _shoot(float(lam), float(Ea), float(T_in), 101325.0 * p_atm, YF0, n_grids, N_STEPS, L)
+    T, u, sL, _, stopped = _shoot(float(lam), float(Ea), float(T_in), 101325.0 * p_atm, YF0, n_grids, N_STEPS, L)
+    if not stopped:
+        raise RuntimeError(f"case1_solver: bisection did not stop in {N_STEPS} steps (lambda={lam}, Ea={Ea})")
     return np.linspace(0, L, n_grids), T, u, float(sL)
 
 
