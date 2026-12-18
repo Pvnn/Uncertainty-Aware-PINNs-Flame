@@ -697,6 +697,8 @@ Each item was checked on the records.
 
 ## 5b-26. Tier 27: calibration at theta0 tested at twice the shift, and where it breaks (1 Dec 2026)
 
+> **Superseded for the corner (1.30, 0.90), 18 Dec 2026 (see Tier 32).** The failure of that corner was an artefact of a bug in the Case 1 reference solver (zero profiles after x = 1.355 mm); the table and the pooled numbers below for that corner and for the four-corner pooling are the original, wrong values. The three other corners are unchanged.
+
 Same protocol as Tier 26 (Case 1 G5-25, data from `reference/case1_solver.py`, 10 cases per corner, K = 8 warm members from the unchanged theta0 anchor, calibration on the 40 grid cases) at the corners lambda x {1.30, 0.70} and E_a x {1.10, 0.90} (flame speed s_L from 0.22 to 0.51, against the theta0 value 0.34). CPU, 8 workers, `solvers/runs/case1_perturbed`, `solvers/perturbed_coverage.py case1_perturbed_large`, records `data/records/case1_perturbed_large/`.
 
 | corner (lambda, E_a) | cases covered at 90 % (absolute): s_L / lambda / E_a | signed error of the mean, lambda / E_a | mean abs. error, lambda / E_a (calibration 11.7 / 1.9 %) |
@@ -780,7 +782,28 @@ Pooled over the two corners: 19/20 = 0.95 for each parameter (Clopper-Pearson [0
 
 **Scaling fit with 12 Gaussian configurations (`python -m calibration.scaling`).** Spread against noise level: exponent 0.99-1.05 (intervals contain 1). Spread against sensors: -0.50 to -0.66; the interval contains -0.5 for s_L and lambda but not for E_a (-0.66, [-0.78, -0.54]). RMS error and 95 % half-width: noise 0.93-1.03, sensors -0.34 to -0.64, R2 0.96-0.98.
 
-**What did not change.** The fit-loss score (needs member objectives, not extracted for the two new configurations) and the Mondrian test 1 (10 configurations, 30 sets) were run on the earlier sets and are reported as such. The coverage figure `figures/coverage_vs_nominal` was regenerated with the 18 configurations (Case 1 conformal 0.902 / 0.961, Case 3 0.912 / 0.950).
+**What did not change.** The fit-loss score (needs member objectives, not extracted for the two new configurations at the time; done on 18 configurations in Tier 32) and the Mondrian test 1 (10 configurations, 30 sets) were run on the earlier sets and are reported as such. The coverage figure `figures/coverage_vs_nominal` was regenerated with the 18 configurations (Case 1 conformal 0.902 / 0.961, Case 3 0.912 / 0.950).
+
+## 5b-31. Tier 32: Case 1 reference-solver bug at the corner (1.30, 0.90); corner rerun; fit-loss score on 18 configurations (18 Dec 2026)
+
+**Bug (Gopika, PR #20).** At lambda x 1.30, E_a x 0.90 the flame speed is 0.512. The shooting loop stopped on `bracket < 1e-16`, which cannot be met for numbers of about 0.5 (doubles are 1.1e-16 apart there), so it ran all 500 steps and left T = 0 and u = 0 from x = 1.355 mm to the outlet. In our 10 datasets of that corner (`data/draws_perturbed/..._pert1.30_0.90_s0001-10.npz`) 3 of the 25 sensors had zero clean values. The fix also stops when the bracket cannot be halved and raises if the steps run out; profiles for flame speeds below 0.5 are bit-identical (285 random points). The seven other shift corners (all level-1 corners and the three other level-2 corners) are unaffected. This was a bug-fix rerun after the experiment freeze.
+
+**Rerun (CPU, 4 workers, cases 1-3, 4-6, 7-8, 9-10, `run_perturbed.ps1 -Tag lp_em -FLam 1.30 -FEa 0.90 -Study case1_perturbed_large`, 18 Dec 08:0x-08:51).** The old datasets, record, parts and run folders are kept in `data/superseded_lp_em_solver_bug/`. The regenerated datasets have no zero clean values (s_L 0.5121 as before). 10 cases x 8 members from the unchanged G5-25 anchor, calibration on the 40 grid cases.
+
+| quantity (corner 1.30, 0.90) | before (bug) | after (fix) |
+|---|---|---|
+| cases covered at 90 %, s_L / lambda / E_a (of 10) | 1 / 0 / 1 | 7 / 7 / 9 |
+| signed error of the mean, lambda / E_a | -70.7 / +37.1 % | -10.5 / -1.7 % |
+| mean abs. error, lambda / E_a (calibration 11.7 / 1.9 %) | 70.7 / 37.1 % | 14.5 / 2.5 % |
+| mean final training objective per case (calibration maximum 0.177) | 3.8-8.7 (10 of 10 above) | 0.14-0.27, median 0.20 (7 of 10 above) |
+
+Pooled over the four corners (absolute score): **0.892 (107/120; Clopper-Pearson 0.822-0.941) at alpha 0.10 and 0.908 (109/120; 0.842-0.953) at alpha 0.05** (before: 0.717 and 0.742). By parameter at alpha 0.10: E_a 0.925, lambda 0.90, s_L 0.85 (34/40). The three other corners are unchanged (84/90 = 0.933 at 0.10). In the three other corners the training objective is above the calibration maximum in 1 of 30 cases (corner 0.70, 0.90: 1 of 10).
+
+**Consequences.** (i) The reported breakdown of the method "at twice the shift" was an artefact of the data; the corrected result is a mild loss of coverage in the corner with the highest flame speed (+49 %), mostly in s_L and lambda. (ii) The out-of-range flag by the training objective is weak: 7 of 10 cases above the calibration maximum, but the median is only 1.1 times the maximum, and the T-only partial-observability failure (Tier 30) has a low objective (5e-3), so the objective cannot be offered as a general flag. The paper text (results, discussion, conclusion) was changed accordingly. (iii) A harder shift (for example lambda x 1.5 or E_a x 0.8) was not run; the flag claim is therefore dropped, not tested.
+
+**Solver check on the regenerated files (`python -m reference.check_perturbed`).** Running at the time of this commit (80 least-squares fits); the result is added in a later commit.
+
+**Fit-loss score on 18 configurations (R9).** Member objectives exported for the two new 15-sensor configurations (`python solvers/export_member_objectives.py`, 5,760 members, no summaries missing); `python -m calibration.resid_normalised data/records/case1_grid data/records/case3_grid` over 50 sets. At 90 %: width 1.012 times the absolute width (narrower in 23 of 50), coverage 0.906 against 0.904; at 95 %: 0.997 (27 of 50), 0.958 against 0.960. Mean Spearman correlation of score and error +0.09 (Case 1 from -0.21 to +0.34, Case 3 -0.03 to +0.47). Case 3 fresh-point ratio: 0.990 times (4 of 8) at 90 %, 0.992 (5 of 8) at 95 %. As before, it does not improve on the absolute score.
 
 ## 5c. Interface requests and open items for teammates
 
