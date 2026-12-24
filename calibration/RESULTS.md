@@ -241,3 +241,25 @@ Prediction written before the check: for E_a, coverage below nominal at 15 senso
 one standard error is about 0.03, all cells are within about one standard error of 0.90; no pattern is claimed.
 Caveat: all configurations share the same 40 true parameter sets and data seeds; the absolute errors of two configurations at the same N_obs and different sigma correlate at about 0.2 (Pavan), at different N_obs at 0.02 to 0.07.
 The n_eff of 360 is therefore slightly optimistic, and the Clopper-Pearson intervals are indicative; the verdict does not depend on it, because a wider interval would also contain 0.90.
+
+
+## Partial observability (A3, C-H)
+`python -m calibration.partial_obs_widths data/records/case1_grid data/records/partial_obs`
+(output in `partial_obs_widths_output.txt`). Descriptive; the design is fixed in SPLIT_DESIGN.md before the run (commit 6709b51), with no pass rule. C1-G5-25 (5 % Gaussian noise, 25 sensors),
+20 cases (data seeds 1-20) x 8 members per configuration; the all-field reference is the same configuration restricted to the same seeds. Widths are in percent of the true value.
+Coverage is not reported: with 10 calibration cases the 0.90 band is the largest of 10 scores, so coverage is about 0.91 by construction.
+
+Temperature hidden (only u observed), against all fields:
+
+| parameter | rmse % (all -> hidden) | member spread % | 90 % band (odd/even) % | ratio | 20-case band ratio [bootstrap 95 %] |
+|---|---|---|---|---|---|
+| sL | 1.43 -> 1.78 | 1.39 -> 1.40 | 2.59 -> 3.16 | 1.22 | 1.23 [0.68, 1.96] |
+| lam | 13.79 -> 18.79 | 12.67 -> 22.15 | 24.51 -> 42.47 | 1.73 | 1.76 [0.65, 2.31] |
+| E_a | 2.15 -> 3.50 | 2.00 -> 3.87 | 4.10 -> 8.82 | 2.15 | 2.16 [0.78, 3.34] |
+
+Hiding the temperature raises the error by 1.24, 1.36 and 1.63 times (rmse) and the calibrated 90 % band by about 1.2, 1.7-1.8 and 2.2 times (sL, lam, E_a). With 20 cases the paired bootstrap
+intervals contain 1 for all three parameters, so a width increase is not established for any parameter individually (indicative, 2000 resamples). The member spread grows for lam (1.75 times)
+and E_a (1.93 times) but not for sL (1.01 times), so the ensemble itself reflects the loss of information for lam and E_a.
+Velocity hidden (only T observed) is a control: the estimates are far from the truth in every case (rmse 233 %, 129 %, 27 % for sL, lam, E_a; between-case sd 45 %, 53 %, 5 %; bias in the same direction), so the velocity
+must be measured; the width ratios (8 to 117 times) are not meaningful and no coverage or width claim is made.
+Limitations: one configuration, 20 cases, no coverage statement; other noise levels and sensor counts were not run.
