@@ -27,20 +27,23 @@ def noise_seed_for(case, noise_type, level, n_obs, data_seed):
     return 1_000_000 + int(h[:8], 16) % 2_000_000_000
 
 
-def file_name(case, noise_type, level, n_obs, data_seed, hide=(), perturb=None):
-    tag = "".join("_hide" + h for h in hide) + ("" if perturb is None else "_pert%.2f_%.2f" % tuple(perturb))
+def file_name(case, noise_type, level, n_obs, data_seed, hide=(), perturb=None, nu=None):
+    tag = "".join("_hide" + h for h in hide) + ("" if perturb is None else "_pert%.2f_%.2f" % tuple(perturb)) + ("" if nu is None else "_nu%.2f" % nu)
     return f"{case}_{noise_type}_n{int(round(level * 100)):02d}_obs{n_obs}{tag}_s{data_seed:04d}.npz"
 
 
-def make_case_file(case, noise_type, level, n_obs, data_seed, out_dir, hide=(), perturb=None):
+def make_case_file(case, noise_type, level, n_obs, data_seed, out_dir, hide=(), perturb=None, nu=None):
     """Write (or reuse) the file of one case and return its path.
 
     ``perturb=(f_lam, f_Ea)`` (Case 1 only): the data come from the Case 1 reference solver (reference/case1_solver.py) run at
-    lambda * f_lam and Ea * f_Ea instead of the stored reference, and ``true_params`` hold those perturbed values and the solver's sL."""
+    lambda * f_lam and Ea * f_Ea instead of the stored reference, and ``true_params`` hold those perturbed values and the solver's sL.
+    ``nu`` (Case 1 only, model-error test): the data come from the same solver with another reaction order at the true lambda and Ea."""
+    if nu is not None and (case != "case1" or perturb is not None):
+        raise ValueError("nu is implemented for Case 1 at the true parameters")
     if data_seed < 1:
         raise ValueError("data_seed 0 is the official library file; draws start at 1")
     cfg = BL.CASES[case]
-    path = os.path.join(out_dir, file_name(case, noise_type, level, n_obs, data_seed, hide, perturb))
+    path = os.path.join(out_dir, file_name(case, noise_type, level, n_obs, data_seed, hide, perturb, nu))
     if os.path.exists(path):
         return path
     os.makedirs(out_dir, exist_ok=True)
@@ -66,6 +69,13 @@ def make_case_file(case, noise_type, level, n_obs, data_seed, out_dir, hide=(), 
                 _REF_CACHE[key] = (pref, ptrue, "solvers/case3_perturbed.py Ea*%.3f" % perturb[1])
             else:
                 raise ValueError("perturbed parameters are implemented for Case 1 and Case 3")
+        ref, true, ref_rel = _REF_CACHE[key]
+    if nu is not None:
+        key = (case, "nu", float(nu))
+        if key not in _REF_CACHE:
+            from reference import case1_solver as S
+            x, T, u, sL = S.solve(true["lam"], true["Ea"], nu=nu)
+            _REF_CACHE[key] = ({"x": x, "T": T, "u": u}, dict(true, sL=sL), "reference/case1_solver.py nu=%.3f" % nu)
         ref, true, ref_rel = _REF_CACHE[key]
     arrays, settings = BL.make_dataset(ref, noise_type, level, n_obs, cfg["observed"], BL.DEFAULT_HIDDEN + tuple(hide),
                                        seed=noise_seed_for(case, noise_type, level, n_obs, data_seed),

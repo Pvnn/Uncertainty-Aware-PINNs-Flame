@@ -32,6 +32,7 @@ def main():
     ap.add_argument("--scratch", action="store_true", help="independent baseline: members train from scratch (Case 1)")
     ap.add_argument("--hide", nargs="*", default=[], help="partial observability: observed fields to hide (Case 1: T or u)")
     ap.add_argument("--perturb", type=float, nargs=2, default=None, metavar=("F_LAM", "F_EA"), help="Case 1: generate the data at lambda*F_LAM and Ea*F_EA (reference solver)")
+    ap.add_argument("--nu", type=float, default=None, help="Case 1 model-error test: generate the data with this reaction order (the PINN keeps 1.6)")
     ap.add_argument("--study", required=True)
     ap.add_argument("--config-id", required=True)
     ap.add_argument("--draws-dir", default=os.path.join(ROOT, "data", "draws"))
@@ -43,7 +44,7 @@ def main():
         raise SystemExit(f"no anchor checkpoint matches {a.anchor}")
     out_root = os.path.join(a.out_root, a.study, a.config_id)
     for s in range(a.seeds[0], a.seeds[1] + 1):
-        f = draws.make_case_file(a.case, a.noise, a.level, a.n_obs, s, a.draws_dir, tuple(a.hide), a.perturb)
+        f = draws.make_case_file(a.case, a.noise, a.level, a.n_obs, s, a.draws_dir, tuple(a.hide), a.perturb, a.nu)
         cid = os.path.splitext(os.path.basename(f))[0]
         if os.path.exists(os.path.join(out_root, cid, "ensemble.json")):
             print("skip", cid, flush=True)

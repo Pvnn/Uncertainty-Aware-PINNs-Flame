@@ -42,7 +42,7 @@ GRADT_IN = 1e5
 
 
 @njit(cache=True)
-def _shoot(lam, Ea, T0, p0, YF0, n_grids, n_steps, L):
+def _shoot(lam, Ea, T0, p0, YF0, n_grids, n_steps, L, nu=NU):
     dx = L / (n_grids - 1)
     T = np.zeros(n_grids); gradT = np.zeros(n_grids); u = np.zeros(n_grids)
     rho = np.zeros(n_grids); YF = np.zeros(n_grids); omega = np.zeros(n_grids)
@@ -50,7 +50,7 @@ def _shoot(lam, Ea, T0, p0, YF0, n_grids, n_steps, L):
     gradT[0] = GRADT_IN
     YF[0] = YF0
     rho[0] = p0 / (RG * T[0])
-    omega[0] = A * math.exp(-Ea / (R * T[0])) * (YF[0] * rho[0]) ** NU
+    omega[0] = A * math.exp(-Ea / (R * T[0])) * (YF[0] * rho[0]) ** nu
     T_max = T[0] + QF * YF[0] / CP
     u0_l, u0_r = 0.0, 1.0
     i = 0
@@ -76,7 +76,7 @@ def _shoot(lam, Ea, T0, p0, YF0, n_grids, n_steps, L):
                 u[i] = 0.5 * (c3 - math.sqrt(c3 ** 2 - 4 * RG * T[i]))
                 rho[i] = rho[0] * u[0] / u[i]
                 YF[i] = YF[0] + CP * (T[0] - T[i]) / QF
-                omega[i] = A * math.exp(-Ea / (R * T[i])) * (YF[i] * rho[i]) ** NU
+                omega[i] = A * math.exp(-Ea / (R * T[i])) * (YF[i] * rho[i]) ** nu
         mid = (u0_l + u0_r) / 2
         if is_converge or u0_r - u0_l < 1e-16 or mid == u0_l or mid == u0_r:
             stopped = True
@@ -88,10 +88,13 @@ def _shoot(lam, Ea, T0, p0, YF0, n_grids, n_steps, L):
     return T, u, u[0], i, stopped
 
 
-def solve(lam=LAM_TRUE, Ea=EA_TRUE, T_in=298.0, phi=0.46, p_atm=1.0, n_grids=N_GRIDS, L=L):
-    """Return x, T, u (arrays on the reference grid) and sL for given lambda (W/(m K)) and Ea (J/mol)."""
+def solve(lam=LAM_TRUE, Ea=EA_TRUE, T_in=298.0, phi=0.46, p_atm=1.0, n_grids=N_GRIDS, L=L, nu=NU):
+    """Return x, T, u (arrays on the reference grid) and sL for given lambda (W/(m K)) and Ea (J/mol).
+
+    ``nu`` (reaction order) differs from the default only for the model-error test: data with another order than the
+    one the PINN and the least-squares fit assume."""
     YF0 = phi / (phi + (2 * 32 / 16))
-    T, u, sL, _, stopped = _shoot(float(lam), float(Ea), float(T_in), 101325.0 * p_atm, YF0, n_grids, N_STEPS, L)
+    T, u, sL, _, stopped = _shoot(float(lam), float(Ea), float(T_in), 101325.0 * p_atm, YF0, n_grids, N_STEPS, L, float(nu))
     if not stopped:
         raise RuntimeError(f"case1_solver: bisection did not stop in {N_STEPS} steps (lambda={lam}, Ea={Ea})")
     return np.linspace(0, L, n_grids), T, u, float(sL)

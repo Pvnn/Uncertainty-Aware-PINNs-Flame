@@ -27,6 +27,13 @@ def test_corners_give_a_complete_profile(fl, fe):
     assert np.all(u > 0) and u[0] == sL
 
 
+@pytest.mark.parametrize("nu", [1.55, 1.65])
+def test_other_reaction_order_gives_a_complete_and_different_profile(nu):
+    _, T, u, sL = s.solve(nu=nu)
+    assert np.all(np.diff(T) >= 0) and T[-1] > 298.0 + 0.99 * s.QF * (0.46 / 4.46) / s.CP
+    assert abs(sL - s.solve()[3]) > 1e-3
+
+
 def test_sL_above_one_half_stops_at_the_float_limit():
     # lambda x 1.30, Ea x 0.90 gives sL = 0.512: doubles there are 1.1e-16 apart, so the original rule
     # (bracket < 1e-16) can never fire; the solver must still stop and fill the profile
