@@ -27,6 +27,13 @@ def noise_seed_for(case, noise_type, level, n_obs, data_seed):
     return 1_000_000 + int(h[:8], 16) % 2_000_000_000
 
 
+def random_perturb(data_seed, half_lam, half_Ea):
+    """Factors (f_lam, f_Ea) of one dataset, uniform in 1 +/- half_lam and 1 +/- half_Ea; fixed by the data seed."""
+    h = hashlib.sha256(f"random_truth|{data_seed}".encode()).hexdigest()
+    a, b = int(h[:8], 16) / 2 ** 32, int(h[8:16], 16) / 2 ** 32
+    return 1 + half_lam * (2 * a - 1), 1 + half_Ea * (2 * b - 1)
+
+
 def file_name(case, noise_type, level, n_obs, data_seed, hide=(), perturb=None, nu=None):
     tag = "".join("_hide" + h for h in hide) + ("" if perturb is None else "_pert%.2f_%.2f" % tuple(perturb)) + ("" if nu is None else "_nu%.2f" % nu)
     return f"{case}_{noise_type}_n{int(round(level * 100)):02d}_obs{n_obs}{tag}_s{data_seed:04d}.npz"

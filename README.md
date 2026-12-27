@@ -57,6 +57,8 @@ Run all commands from the repository root. These read the stored records and nee
 | Other true parameters (Section 5.7) | `python solvers/perturbed_coverage.py` |
 | Other noise type (Section 5.7) | `python -m calibration.shift_noise_type data/records/case1_grid data/records/case3_grid` |
 | Figure 4, other noise level | `python -m calibration.fig_noise_shift data/records/case1_grid` |
+| Joint coverage, other sensor count, resampling intervals (Sections 5.3, 5.5, 5.7) | `python -m calibration.review_checks` |
+| Least-squares widths with a free pre-exponential factor or with air (Section 5.8) | `python -m reference.case1_design` |
 | Model error, least-squares columns (Table 6) | `python -m calibration.model_error_lsq_recalibrated` |
 
 The model-error test for the PINN is in `calibration/model_error.py`; its output is stored in `solvers/runs/case1_model_error/analysis_output.txt`. The classical estimates (Section 5.8) are described in `reference/README.md`.

@@ -57,13 +57,18 @@ Case 3 needs `1S_CH4_MP1.yaml` in Cantera's data folder (main README). Data file
 - Gaussian likelihood with the stored per-sensor sigma, all eight fields; flat prior in Ea; coarse scan of +/-5 %, then 81
   points over +/-6 posterior sd. About 110 Cantera solves, 17 s per dataset.
 
+## Expected widths if the assumptions change
+`python -m reference.case1_design` computes the least-squares half-widths from the solver's Jacobian. With the pre-exponential
+factor also unknown, the Ea half-width at 5 % noise and 25 sensors grows from 0.5 % to 11-17 %; with the fuel fraction of a
+methane-air mixture, lambda stays the weakest parameter (about 15 %).
+
 ## Results
 **Timing.** Case 1: 0.55-0.71 s per solve in plain Python, 0.014-0.016 s with numba (cloud Xeon, i5-11320H laptop);
 0.026 s on a Ryzen laptop. Case 3: 1.4-1.7 s from the initial guess, 0.16-0.18 s per restart with a changed Ea.
 
-**Least squares, all Case 1 configurations** (`lsq_case1_summary.csv`): 90 % coverage 0.775-0.95; in 35 of 36
+**Least squares, all Case 1 configurations** (`lsq_case1_summary.csv`): 90 % coverage 0.775-0.975; in 41 of 42
 (configuration, parameter) pairs the exact 95 % binomial interval contains 0.90 (exception: G1-25 sL, 0.775); z-score
-sd 0.80-1.22. G5-25 (60 cases): coverage sL 0.883, lambda 0.833, Ea 0.917; mean half-width 2.0 %, 3.2 %, 0.48 %.
+sd 0.75-1.22. G5-25 (60 cases): coverage sL 0.883, lambda 0.833, Ea 0.917; mean half-width 2.0 %, 3.2 %, 0.48 %.
 
 **MCMC vs least squares** (`mcmc_case1.csv`): medians and 90 % intervals agree to within a few percent of the interval
 width on all four datasets (for example s0001 lambda: MCMC [0.02474, 0.02645], half-width 3.30 %; least squares 3.24 %),

@@ -42,7 +42,7 @@ GRADT_IN = 1e5
 
 
 @njit(cache=True)
-def _shoot(lam, Ea, T0, p0, YF0, n_grids, n_steps, L, nu=NU):
+def _shoot(lam, Ea, T0, p0, YF0, n_grids, n_steps, L, nu=NU, pre=A):
     dx = L / (n_grids - 1)
     T = np.zeros(n_grids); gradT = np.zeros(n_grids); u = np.zeros(n_grids)
     rho = np.zeros(n_grids); YF = np.zeros(n_grids); omega = np.zeros(n_grids)
@@ -50,7 +50,7 @@ def _shoot(lam, Ea, T0, p0, YF0, n_grids, n_steps, L, nu=NU):
     gradT[0] = GRADT_IN
     YF[0] = YF0
     rho[0] = p0 / (RG * T[0])
-    omega[0] = A * math.exp(-Ea / (R * T[0])) * (YF[0] * rho[0]) ** nu
+    omega[0] = pre * math.exp(-Ea / (R * T[0])) * (YF[0] * rho[0]) ** nu
     T_max = T[0] + QF * YF[0] / CP
     u0_l, u0_r = 0.0, 1.0
     i = 0
@@ -76,7 +76,7 @@ def _shoot(lam, Ea, T0, p0, YF0, n_grids, n_steps, L, nu=NU):
                 u[i] = 0.5 * (c3 - math.sqrt(c3 ** 2 - 4 * RG * T[i]))
                 rho[i] = rho[0] * u[0] / u[i]
                 YF[i] = YF[0] + CP * (T[0] - T[i]) / QF
-                omega[i] = A * math.exp(-Ea / (R * T[i])) * (YF[i] * rho[i]) ** nu
+                omega[i] = pre * math.exp(-Ea / (R * T[i])) * (YF[i] * rho[i]) ** nu
         mid = (u0_l + u0_r) / 2
         if is_converge or u0_r - u0_l < 1e-16 or mid == u0_l or mid == u0_r:
             stopped = True
