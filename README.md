@@ -55,6 +55,7 @@ Run all commands from the repository root. These read the stored records and nee
 | Laplace and dropout baselines (Table 4) | `python solvers/baseline_compare.py case3 C3-G5-25 20` and `python solvers/baseline_conformal.py case3 C3-G5-25 20` (likewise for the other configurations) |
 | Sensor placement (Table 5) | `python solvers/placement_analysis.py` |
 | Other true parameters (Section 5.7) | `python solvers/perturbed_coverage.py` |
+| Random true parameters (Section 5.7) | `python -m calibration.random_truth` |
 | Other noise type (Section 5.7) | `python -m calibration.shift_noise_type data/records/case1_grid data/records/case3_grid` |
 | Figure 4, other noise level | `python -m calibration.fig_noise_shift data/records/case1_grid` |
 | Joint coverage, other sensor count, resampling intervals (Sections 5.3, 5.5, 5.7) | `python -m calibration.review_checks` |

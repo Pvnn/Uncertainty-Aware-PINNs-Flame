@@ -1,0 +1,5 @@
+  sL   stored 34/40 (+/-2.5 %)  recalibrated 37/40 (+/-2.9 %)  |err| 1.53 %  err +0.04 %  slope 0.98
+  lam  stored 33/40 (+/-23.5 %)  recalibrated 37/40 (+/-29.6 %)  |err| 13.83 %  err -0.12 %  slope 1.04
+  Ea   stored 39/40 (+/-4.2 %)  recalibrated 33/40 (+/-3.6 %)  |err| 1.83 %  err -0.28 %  slope 1.06
+pooled stored       106/120 = 0.883 (resampling 0.692-0.950)
+pooled recalibrated 107/120 = 0.892 (resampling 0.858-0.958)
