@@ -64,7 +64,7 @@ def draw(ax, raw, conf, n, sets, title, levels=LEVELS):
     ax.set_xlim(0.05, 1.0)
     ax.set_ylim(0.05, 1.0)
     ax.set_xlabel("nominal level")
-    ax.set_title(f"{title}: {sets} sets x {n // sets} cases", fontsize=7)
+    ax.set_title(title, fontsize=7)
 
 
 def main(folders, out="figures"):

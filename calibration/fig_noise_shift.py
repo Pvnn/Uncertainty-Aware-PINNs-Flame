@@ -12,7 +12,7 @@ import numpy as np
 from calibration import figstyle, records as R
 from calibration.shift_noise_level import collect, pool
 
-STYLE = {"u": ("#0072B2", "s", "unscaled band"), "s": ("#882255", "o", r"scaled by $\sigma/\sqrt{N_{\mathrm{obs}}}$")}
+STYLE = {"u": ("#0072B2", "s", "unscaled"), "s": ("#882255", "o", r"scaled by $\sigma/\sqrt{N_{\mathrm{obs}}}$")}
 
 
 def main(folder, out="figures"):
@@ -39,8 +39,8 @@ def main(folder, out="figures"):
         ax.set_xticks([0.1, 0.2, 0.5, 1, 2, 5, 10], ["0.1", "0.2", "0.5", "1", "2", "5", "10"])
         ax.minorticks_off()
         ax.set_xlabel("noise level of use / noise level of calibration")
-    axes[0].set(ylabel="coverage", ylim=(0, 1.04), title="(a) Coverage of a 90 % band")
-    axes[1].set(yscale="log", ylabel="width / width needed", title="(b) Band width")
+    axes[0].set(ylabel="coverage", ylim=(0, 1.04), title="(a) Coverage")
+    axes[1].set(yscale="log", ylabel="width / width needed", title="(b) Relative width")
     axes[1].set_yticks([0.1, 0.2, 0.5, 1, 2, 5, 10], ["0.1", "0.2", "0.5", "1", "2", "5", "10"])
     axes[1].minorticks_off()
     axes[0].legend(loc="lower left", handletextpad=0.3)
