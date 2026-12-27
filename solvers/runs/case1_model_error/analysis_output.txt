@@ -1,0 +1,27 @@
+order 1.55: least squares chi2/dof 1.04
+  sL   conformal      18/20  mean error   -0.69 %  half-width   2.22 %
+  sL   least squares  19/20  mean error   -0.16 %  half-width   2.00 %
+  sL   recalibrated   18/20  mean error   -0.69 %  half-width   2.32 %
+  lam  conformal      19/20  mean error  -13.16 %  half-width  23.55 %
+  lam  least squares  19/20  mean error   -0.87 %  half-width   3.22 %
+  lam  recalibrated   19/20  mean error  -13.16 %  half-width  26.96 %
+  Ea   conformal      2/20  mean error   -6.88 %  half-width   4.20 %
+  Ea   least squares  0/20  mean error   -5.01 %  half-width   0.48 %
+  Ea   recalibrated   18/20  mean error   -6.88 %  half-width   8.94 %
+order 1.65: least squares chi2/dof 1.07
+  sL   conformal      19/20  mean error   +0.28 %  half-width   2.88 %
+  sL   least squares  17/20  mean error   -0.41 %  half-width   2.09 %
+  sL   recalibrated   19/20  mean error   +0.28 %  half-width   3.00 %
+  lam  conformal      16/20  mean error  +13.99 %  half-width  23.55 %
+  lam  least squares  19/20  mean error   +0.26 %  half-width   3.25 %
+  lam  recalibrated   19/20  mean error  +13.99 %  half-width  26.96 %
+  Ea   conformal      1/20  mean error   +6.92 %  half-width   4.20 %
+  Ea   least squares  0/20  mean error   +5.22 %  half-width   0.48 %
+  Ea   recalibrated   17/20  mean error   +6.92 %  half-width   8.94 %
+pooled conformal      75/120 = 0.625 (0.532-0.712)
+pooled least squares  74/120 = 0.617 (0.524-0.704)
+pooled recalibrated   110/120 = 0.917 (0.852-0.959)
+sL   37/40  half-width 2.39 %
+lam  37/40  half-width 2.89 %
+Ea   35/40  half-width 5.58 %
+pooled 109/120 = 0.908 (0.842-0.953)
