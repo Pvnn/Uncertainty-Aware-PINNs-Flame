@@ -27,7 +27,7 @@ python -m reference.case3_ea_posterior data/draws/case3_gaussian_n05_obs25_s0001
 python -m reference.check_perturbed
 python -m reference.case1_lsq <new draws> --out new_fits.csv ; python -m reference.lsq_summary --add new_fits.csv
 ```
-Case 3 needs `1S_CH4_MP1.yaml` in Cantera's data folder (main README). Data files come from Pavan's zips (`data/draws/`, `data/draws_perturbed/`).
+Case 3 needs `1S_CH4_MP1.yaml` in Cantera's data folder (main README). Data files are regenerated with `solvers/draws.py` (`data/draws/`, `data/draws_perturbed/`; see the main README).
 
 ## Case 1 model and likelihood (least squares and MCMC)
 - Parameters `theta = (lambda, Ea)`. The flame speed is not a free parameter of the physics: it is the eigenvalue the
