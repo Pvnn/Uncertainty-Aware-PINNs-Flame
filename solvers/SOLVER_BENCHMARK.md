@@ -67,7 +67,7 @@ precomputed constants / fused gas1d, CUDA graphs or `torch.compile`.
 
 ## 4. Module 2.2: hybrid Adam + L-BFGS (`hybrid_lbfgs.py`, built; CPU mechanics tests only)
 
-Implementation and test details are in `solvers/M2_VECTORIZED_AD_NOTES.md` section 7.1. Key point for the benchmark:
+Key point for the benchmark:
 `set_LBFGS_options` does not update the per-step iteration count in DeepXDE 1.15.1, so the trainer overrides
 `iter_per_step`/`fun_per_step` explicitly; report E_a error against wall-clock and PDE-call counts, not iterations alone.
 
